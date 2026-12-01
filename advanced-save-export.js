@@ -148,7 +148,7 @@
   async function run(fn) { try { status.textContent='Working…';await fn();if(status.textContent==='Working…')status.textContent='Finished'; } catch(e){console.error('VERA advanced save/export:',e);status.textContent='Error: '+e.message;alert('Save/export error: '+e.message);} }
   const panel=document.createElement('details');panel.id='vera-advanced-tools';
   panel.style.cssText='position:fixed;bottom:12px;right:12px;z-index:2147483000;max-width:min(340px,calc(100vw - 24px));background:#132132;color:#fff;border:1px solid #6e9a90;border-radius:10px;padding:10px;font:13px/1.5 system-ui;box-shadow:0 4px 24px #0008';
-  panel.innerHTML='<summary style="cursor:pointer;font-weight:700">Advanced save & export</summary><p style="margin:8px 0">Browser-storage backup, including stored photos where present. ZIP exports the selected project only (with assessment CSV and saved photos). Full JSON backup exports all projects. Attach the ZIP manually in your email app.</p><div id="vera-export-buttons" style="display:flex;flex-wrap:wrap;gap:6px"></div><small id="vera-export-status" role="status"></small>';
+  panel.innerHTML='<summary style="cursor:pointer;font-weight:700">Advanced save & export</summary><p style="margin:8px 0">Browser-storage backup, including stored photos where present. ZIP exports the selected project only (assessment CSV and smaller photo copies). Full JSON backup exports all projects. Attach the ZIP manually in your email app.</p><div id="vera-export-buttons" style="display:flex;flex-wrap:wrap;gap:6px"></div><small id="vera-export-status" role="status"></small>';
   document.body.append(panel);
   const buttons=panel.querySelector('#vera-export-buttons'),status=panel.querySelector('#vera-export-status');
   function button(label,action){const b=document.createElement('button');b.textContent=label;b.type='button';b.style.cssText='background:#e1f1e9;color:#10251f;border:0;border-radius:5px;padding:7px;cursor:pointer;font-weight:600';b.addEventListener('click',()=>run(action));buttons.append(b);}
@@ -176,13 +176,58 @@
       localStorage: Object.fromEntries(Object.entries(data.localStorage).filter(([k]) => k === 'vera_projects_v2_active_project' || k === 'vera_projects_v2_active_assessment:' + id))
     };
   }
-  function makeBundle(allData) {
-    const data = activeProjectOnly(allData);
+  // Export-time photo copies only; no IndexedDB writes or photo loss.
+  const ZIP_PHOTO_MAX_EDGE = 1600;
+  const ZIP_PHOTO_JPEG_QUALITY = 0.78;
+  async function resizeZipPhoto(dataUrl) {
+    if(typeof dataUrl !== 'string' || !/^data:image\/(jpe?g|png|webp);base64,/i.test(dataUrl))
+      throw Error('One photo has an unsupported format; download full JSON backup instead.');
+    const img = new Image();
+    await new Promise((resolve,reject) => {
+      img.onload=resolve;
+      img.onerror=()=>reject(Error('A saved photo could not be decoded. No ZIP created.'));
+      img.src=dataUrl;
+    });
+    const scale=Math.min(1, ZIP_PHOTO_MAX_EDGE / Math.max(img.naturalWidth,img.naturalHeight));
+    const width=Math.max(1,Math.round(img.naturalWidth*scale));
+    const height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const canvas=document.createElement('canvas');
+    canvas.width=width; canvas.height=height;
+    const context=canvas.getContext('2d');
+    if(!context) throw Error('Image compression unavailable. No ZIP created.');
+    context.fillStyle='#fff'; context.fillRect(0,0,width,height);
+    context.drawImage(img,0,0,width,height);
+    const smaller=canvas.toDataURL('image/jpeg',ZIP_PHOTO_JPEG_QUALITY);
+    canvas.width=0; canvas.height=0;
+    if(!smaller.startsWith('data:image/jpeg;base64,'))
+      throw Error('JPEG compression failed. No ZIP created.');
+    if(scale===1 && /^data:image\/jpe?g;base64,/i.test(dataUrl) && smaller.length>=dataUrl.length)
+      return {dataUrl,converted:false};
+    return {dataUrl:smaller,converted:true};
+  }
+  async function compactZipPhotos(data) {
+    let count=0;
+    for(const db of data.databases) for(const store of db.stores) {
+      if(store.name!=='photos') continue;
+      for(const record of store.records) for(const photo of (record.value?.photos || [])) {
+        if(!photo || !photo.dataUrl) continue;
+        const {dataUrl,converted}=await resizeZipPhoto(photo.dataUrl);
+        photo.dataUrl=dataUrl;
+        if(converted && photo.name) photo.name=String(photo.name).replace(/\.[^./\\]+$/,'')+'.jpg';
+        count++;
+      }
+    }
+    data.photo_export={mode:'compressed-copies',max_edge_px:ZIP_PHOTO_MAX_EDGE,jpeg_quality:ZIP_PHOTO_JPEG_QUALITY,photos_processed:count,local_originals_untouched:true};
+    return data;
+  }
+  async function makeBundle(allData) {
+    const data = await compactZipPhotos(activeProjectOnly(allData));
     const files=[['vera-backup.json',JSON.stringify(data,null,2)]];
     const manifest={created_at:data.created_at,format:data.format,databases:data.databases.map(d=>({name:d.name,stores:d.stores.map(s=>({name:s.name,records:s.records.length}))})),localStorage_keys:Object.keys(data.localStorage)};
     manifest.project_uuid = data.project_uuid;
     manifest.project_name = data.project_name;
     manifest.scope = data.export_scope;
+    manifest.photo_export = data.photo_export;
     files.push(['manifest.json',JSON.stringify(manifest,null,2)]);
     const assessments = data.databases.flatMap(db => (db.stores.find(st => st.name === 'assessments')?.records || []).map(r => r.value));
     const schedule = assessments.map(a => ({project_uuid:a.project_uuid,project_name:a.project_name,assessment_uuid:a.assessment_uuid,tree_uuid:a.tree_uuid,tree_ref:a.tree_ref,status:a.status,...(a.csv_row || {})}));
@@ -229,7 +274,7 @@
     location.reload();
   });
   button('Backup JSON',async()=>{const data=await capture();download('VERA-backup-'+stamp()+'.json',JSON.stringify(data,null,2),'application/json');});
-  button('Export ZIP + CSV',async()=>{const bundle=makeBundle(await capture());download(bundle.filename,bundle.blob,'application/zip');});
+  button('Export ZIP + CSV',async()=>{const bundle=await makeBundle(await capture());download(bundle.filename,bundle.blob,'application/zip');status.textContent='ZIP downloaded with smaller photo copies. Originals remain on this device.';});
   const file=document.createElement('input');file.type='file';file.accept='.json,.zip,application/json,application/zip';file.style.display='none';panel.append(file);
   button('Restore JSON / ZIP',async()=>file.click());
   file.addEventListener('change',()=>run(async()=>{const f=file.files[0];if(!f)return;const obj=f.name.toLowerCase().endsWith('.zip')?unzipBackup(await f.arrayBuffer()):JSON.parse(await f.text());await restore(obj);file.value='';}));
