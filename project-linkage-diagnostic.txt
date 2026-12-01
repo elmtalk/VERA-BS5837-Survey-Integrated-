@@ -1,0 +1,373 @@
+----- lines 1244-1259 -----
+1244:     <div class="vera-project-head">
+1245:       <div>
+1246:         <div class="result-label">Current project</div>
+1247:         <div class="vera-project-title" id="veraCurrentProjectName">Initialising project storage…</div>
+1248:         <div class="vera-project-meta" id="veraCurrentProjectMeta"></div>
+1249:       </div>
+1250:       <div class="vera-project-actions">
+1251:         <button type="button" class="btn-primary" id="btnVeraNewProject">New project</button>
+1252:         <button type="button" class="btn-secondary" id="btnVeraOpenProject">Open project</button>
+1253:         <button type="button" class="btn-secondary" id="btnVeraNewAssessment">New assessment</button>
+1254:         <button type="button" class="btn-secondary" id="btnVeraBackupProject">Backup project</button>
+1255:       </div>
+1256:     </div>
+1257:     <div class="vera-project-status-row">
+1258:       <span class="vera-project-pill local" id="veraProjectStoragePill">Local project storage</span>
+1259:       <span class="vera-project-pill" id="veraLinkedTreePill" style="display:none;"></span>
+----- lines 2222-2245 -----
+2222:       </section>
+2223:     </div>
+2224:   </div>
+2225: </main>
+2226: 
+2227: 
+2228: <!-- VERA Projects: project controls -->
+2229: <dialog id="veraNewProjectDialog" class="vera-project-dialog" aria-labelledby="veraNewProjectTitle">
+2230:   <div class="vera-project-dialog-inner">
+2231:     <h2 id="veraNewProjectTitle">New VERA project</h2>
+2232:     <p>Create a separate project container. The project receives a permanent UUID; its name can change later without breaking GIS links.</p>
+2233:     <label for="veraNewProjectName">Project name</label>
+2234:     <input id="veraNewProjectName" type="text" autocomplete="off" placeholder="e.g. A30 DCO" />
+2235:     <div class="vera-dialog-actions">
+2236:       <button type="button" class="btn-ghost" id="btnVeraNewProjectCancel">Cancel</button>
+2237:       <button type="button" class="btn-primary" id="btnVeraCreateProject">Create project</button>
+2238:     </div>
+2239:   </div>
+2240: </dialog>
+2241: 
+2242: <dialog id="veraProjectManagerDialog" class="vera-project-dialog" aria-labelledby="veraProjectManagerTitle">
+2243:   <div class="vera-project-dialog-inner">
+2244:     <h2 id="veraProjectManagerTitle">VERA projects</h2>
+2245:     <p>Open or rename a project, make a restorable backup, or remove its local copy. Project identity is its UUID, not its visible name.</p>
+----- lines 5284-5337 -----
+5284:       assessor_notes: a.notesText || "",
+5285:       target_use: a.targetZoneVal || ""
+5286:     };
+5287:   }
+5288: 
+5289:   // ===== VERA Projects v2: project-scoped local persistence =====
+5290:   // The assessment engine and currentCsvRow() above are intentionally unchanged.
+5291:   const VERA_PROJECT_DB_NAME = "VERA_Projects_v2";
+5292:   const VERA_PROJECT_DB_VERSION = 1;
+5293:   const VERA_PROJECT_STORE = "projects";
+5294:   const VERA_ASSESSMENT_STORE = "assessments";
+5295:   const VERA_PHOTO_STORE = "photos";
+5296:   const VERA_META_STORE = "meta";
+5297:   const VERA_ACTIVE_PROJECT_KEY = "vera_projects_v2_active_project";
+5298:   const VERA_ACTIVE_ASSESSMENT_KEY = "vera_projects_v2_active_assessment";
+5299:   const VERA_MIGRATION_KEY = "vera_projects_v2_public_records_migrated";
+5300:   const VERA_PROJECT_BACKUP_SCHEMA = "vera-project-backup-2";
+5301:   const VERA_ALL_BACKUP_SCHEMA = "vera-projects-backup-2";
+5302:   const VERA_PROJECT_RECORD_SCHEMA = "vera-project-record-2";
+5303:   const VERA_FALLBACK_KEY = "vera_projects_v2_fallback";
+5304: 
+5305:   let veraProjectDb = null;
+5306:   let veraProjectFallback = false;
+5307:   let veraCurrentProject = null;
+5308:   let veraActiveAssessment = null;
+5309:   let veraProjectsReady = false;
+5310:   let veraRestoringAssessment = false;
+5311:   let veraAutosaveTimer = null;
+5312:   let veraFormDirty = false;
+5313:   let veraComputedDirty = false;
+5314:   let veraLinkedContext = {project_uuid:"",project_name:"",tree_uuid:"",tree_ref:"",assessment_uuid:"",source:""};
+5315: 
+5316:   const veraCurrentProjectNameEl = document.getElementById("veraCurrentProjectName");
+5317:   const veraCurrentProjectMetaEl = document.getElementById("veraCurrentProjectMeta");
+5318:   const veraLinkedTreePill = document.getElementById("veraLinkedTreePill");
+5319:   const veraAutosaveStatus = document.getElementById("veraAutosaveStatus");
+5320:   const veraProjectStoragePill = document.getElementById("veraProjectStoragePill");
+5321:   const btnVeraNewProject = document.getElementById("btnVeraNewProject");
+5322:   const btnVeraOpenProject = document.getElementById("btnVeraOpenProject");
+5323:   const btnVeraNewAssessment = document.getElementById("btnVeraNewAssessment");
+5324:   const btnVeraBackupProject = document.getElementById("btnVeraBackupProject");
+5325:   const btnExportCurrentCsv = document.getElementById("btnExportCurrentCsv");
+5326:   const veraNewProjectDialog = document.getElementById("veraNewProjectDialog");
+5327:   const veraNewProjectName = document.getElementById("veraNewProjectName");
+5328:   const btnVeraNewProjectCancel = document.getElementById("btnVeraNewProjectCancel");
+5329:   const btnVeraCreateProject = document.getElementById("btnVeraCreateProject");
+5330:   const veraProjectManagerDialog = document.getElementById("veraProjectManagerDialog");
+5331:   const veraProjectManagerList = document.getElementById("veraProjectManagerList");
+5332:   const btnVeraProjectManagerClose = document.getElementById("btnVeraProjectManagerClose");
+5333:   const btnVeraBackupAll = document.getElementById("btnVeraBackupAll");
+5334:   const btnVeraRestoreFromManager = document.getElementById("btnVeraRestoreFromManager");
+5335:   const veraRestoreProjectFile = document.getElementById("veraRestoreProjectFile");
+5336: 
+5337:   function veraUuid(){
+----- lines 5357-5424 -----
+5357:   function veraOpenProjectDb(){
+5358:     return new Promise(resolve=>{
+5359:       if(!window.indexedDB){veraProjectFallback=true;veraSetStorageMode(true);resolve(null);return;}
+5360:       try{
+5361:         const req=indexedDB.open(VERA_PROJECT_DB_NAME,VERA_PROJECT_DB_VERSION);
+5362:         req.onupgradeneeded=()=>{
+5363:           const db=req.result;
+5364:           if(!db.objectStoreNames.contains(VERA_PROJECT_STORE))db.createObjectStore(VERA_PROJECT_STORE,{keyPath:"project_uuid"});
+5365:           if(!db.objectStoreNames.contains(VERA_ASSESSMENT_STORE)){
+5366:             const st=db.createObjectStore(VERA_ASSESSMENT_STORE,{keyPath:"assessment_uuid"});
+5367:             st.createIndex("project_uuid","project_uuid",{unique:false});
+5368:             st.createIndex("tree_uuid","tree_uuid",{unique:false});
+5369:             st.createIndex("project_tree",["project_uuid","tree_uuid"],{unique:false});
+5370:           }
+5371:           if(!db.objectStoreNames.contains(VERA_PHOTO_STORE))db.createObjectStore(VERA_PHOTO_STORE,{keyPath:"assessment_uuid"});
+5372:           if(!db.objectStoreNames.contains(VERA_META_STORE))db.createObjectStore(VERA_META_STORE,{keyPath:"key"});
+5373:         };
+5374:         req.onsuccess=()=>{veraProjectDb=req.result;veraSetStorageMode(false);resolve(veraProjectDb);};
+5375:         req.onerror=()=>{console.warn("VERA Projects IndexedDB unavailable",req.error);veraProjectFallback=true;veraSetStorageMode(true);resolve(null);};
+5376:       }catch(e){console.warn("VERA Projects IndexedDB unavailable",e);veraProjectFallback=true;veraSetStorageMode(true);resolve(null);}
+5377:     });
+5378:   }
+5379:   function veraDbGet(store,key){
+5380:     if(!veraProjectDb){const o=veraFallbackLoad();if(store===VERA_PROJECT_STORE)return Promise.resolve(o.projects.find(x=>x.project_uuid===key)||null);if(store===VERA_ASSESSMENT_STORE)return Promise.resolve(o.assessments.find(x=>x.assessment_uuid===key)||null);if(store===VERA_META_STORE)return Promise.resolve(o.meta[key]!=null?{key,value:o.meta[key]}:null);return Promise.resolve(null);}
+5381:     return new Promise((resolve,reject)=>{const tx=veraProjectDb.transaction(store,"readonly"),rq=tx.objectStore(store).get(key);rq.onsuccess=()=>resolve(rq.result||null);rq.onerror=()=>reject(rq.error);});
+5382:   }
+5383:   function veraDbPut(store,obj){
+5384:     if(!veraProjectDb){const o=veraFallbackLoad();if(store===VERA_PROJECT_STORE){const i=o.projects.findIndex(x=>x.project_uuid===obj.project_uuid);i>=0?o.projects[i]=obj:o.projects.push(obj);}else if(store===VERA_ASSESSMENT_STORE){const i=o.assessments.findIndex(x=>x.assessment_uuid===obj.assessment_uuid);i>=0?o.assessments[i]=obj:o.assessments.push(obj);}else if(store===VERA_META_STORE){o.meta[obj.key]=obj.value;}veraFallbackSave(o);return Promise.resolve();}
+5385:     return new Promise((resolve,reject)=>{const tx=veraProjectDb.transaction(store,"readwrite");tx.objectStore(store).put(obj);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+5386:   }
+5387:   function veraDbDelete(store,key){
+5388:     if(!veraProjectDb){const o=veraFallbackLoad();if(store===VERA_PROJECT_STORE)o.projects=o.projects.filter(x=>x.project_uuid!==key);else if(store===VERA_ASSESSMENT_STORE)o.assessments=o.assessments.filter(x=>x.assessment_uuid!==key);else if(store===VERA_META_STORE)delete o.meta[key];veraFallbackSave(o);return Promise.resolve();}
+5389:     return new Promise((resolve,reject)=>{const tx=veraProjectDb.transaction(store,"readwrite");tx.objectStore(store).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+5390:   }
+5391:   function veraDbGetAll(store){
+5392:     if(!veraProjectDb){const o=veraFallbackLoad();if(store===VERA_PROJECT_STORE)return Promise.resolve(o.projects.slice());if(store===VERA_ASSESSMENT_STORE)return Promise.resolve(o.assessments.slice());return Promise.resolve([]);}
+5393:     return new Promise((resolve,reject)=>{const tx=veraProjectDb.transaction(store,"readonly"),rq=tx.objectStore(store).getAll();rq.onsuccess=()=>resolve(rq.result||[]);rq.onerror=()=>reject(rq.error);});
+5394:   }
+5395:   function veraDbGetAllIndex(store,index,key){
+5396:     if(!veraProjectDb){return veraDbGetAll(store).then(rows=>rows.filter(r=>index==="project_uuid"?r.project_uuid===key:index==="tree_uuid"?r.tree_uuid===key:(index==="project_tree"?r.project_uuid===key[0]&&r.tree_uuid===key[1]:false)));}
+5397:     return new Promise((resolve,reject)=>{const tx=veraProjectDb.transaction(store,"readonly"),rq=tx.objectStore(store).index(index).getAll(key);rq.onsuccess=()=>resolve(rq.result||[]);rq.onerror=()=>reject(rq.error);});
+5398:   }
+5399:   function veraPutPhotos(assessment_uuid,photos){
+5400:     const clean=(Array.isArray(photos)?photos:[]).map(p=>({name:p.name||"photo",dataUrl:p.dataUrl||""})).filter(p=>p.dataUrl);
+5401:     if(!veraProjectDb){ if(clean.length)veraSetAutosaveStatus("Form saved; photo persistence needs IndexedDB on this browser"); return Promise.resolve(); }
+5402:     return veraDbPut(VERA_PHOTO_STORE,{assessment_uuid,updated_at:veraNowIso(),photos:clean});
+5403:   }
+5404:   function veraGetPhotos(assessment_uuid){
+5405:     if(!veraProjectDb)return Promise.resolve([]);
+5406:     return veraDbGet(VERA_PHOTO_STORE,assessment_uuid).then(r=>r&&Array.isArray(r.photos)?r.photos:[]);
+5407:   }
+5408:   function veraDeletePhotos(assessment_uuid){return veraProjectDb?veraDbDelete(VERA_PHOTO_STORE,assessment_uuid):Promise.resolve();}
+5409: 
+5410:   function veraNewProjectObject(name,uuid,source){const now=veraNowIso();return {record_schema:VERA_PROJECT_RECORD_SCHEMA,project_uuid:uuid||veraUuid(),project_name:String(name||"Untitled VERA project").trim()||"Untitled VERA project",source:source||"standalone",created_at:now,updated_at:now};}
+5411:   async function veraGetProject(uuid){return uuid?veraDbGet(VERA_PROJECT_STORE,uuid):null;}
+5412:   async function veraGetAllProjects(){return (await veraDbGetAll(VERA_PROJECT_STORE)).sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));}
+5413:   async function veraPutProject(p){p.updated_at=veraNowIso();await veraDbPut(VERA_PROJECT_STORE,p);return p;}
+5414:   async function veraGetProjectAssessments(project_uuid){return (await veraDbGetAllIndex(VERA_ASSESSMENT_STORE,"project_uuid",project_uuid)).sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));}
+5415: 
+5416:   function veraParseLinkContext(){const q=new URLSearchParams(location.search);return {project_uuid:(q.get("project_uuid")||"").trim(),project_name:(q.get("project_name")||"").trim(),tree_uuid:(q.get("tree_uuid")||"").trim(),tree_ref:(q.get("tree_ref")||q.get("feature_ref")||"").trim(),assessment_uuid:(q.get("assessment_uuid")||"").trim(),source:(q.get("source")||"").trim()};}
+5417: 
+5418:   function veraControlKey(el,idx){
+5419:     if(el.id)return "id:"+el.id;
+5420:     if(el.classList.contains("stem-diam"))return "stem:"+idx;
+5421:     const semantic=["vai-stage","trem-extent","heritage-strength","cultural-strength","fcin-flag","microhabitat"].find(c=>el.classList&&el.classList.contains(c));
+5422:     if(semantic&&el.dataset&&el.dataset.key)return semantic+":key:"+el.dataset.key;
+5423:     if(semantic&&el.dataset&&el.dataset.index!=null)return semantic+":index:"+el.dataset.index;
+5424:     if(semantic&&el.dataset&&el.dataset.tremNo)return semantic+":trem:"+el.dataset.tremNo;
+----- lines 5457-5504 -----
+5457:   function veraRenderPhotos(photos){
+5458:     currentPhotoData=(Array.isArray(photos)?photos:[]).map(p=>({name:p.name||"photo",dataUrl:p.dataUrl||""})).filter(p=>p.dataUrl);
+5459:     currentPhotoNames=currentPhotoData.map(p=>p.name);
+5460:     if(photoInput)photoInput.value="";
+5461:     if(photoListDiv){photoListDiv.innerHTML="";currentPhotoData.forEach(p=>{const img=document.createElement("img");img.src=p.dataUrl;img.className="photo-thumb";img.alt=p.name;photoListDiv.appendChild(img);});}
+5462:   }
+5463: 
+5464:   function veraBlankAssessment(project,seed={}){const now=veraNowIso();return {record_schema:VERA_PROJECT_RECORD_SCHEMA,assessment_uuid:seed.assessment_uuid||veraUuid(),project_uuid:project.project_uuid,project_name:project.project_name,tree_uuid:seed.tree_uuid||veraUuid(),tree_ref:seed.tree_ref||"",source:seed.source||project.source||"standalone",status:"draft",created_at:now,updated_at:now,completed_at:null,form_state:null,csv_row:null,report_text:""};}
+5465:   async function veraPersistActive(opts={}){
+5466:     if(!veraProjectsReady||veraRestoringAssessment||!veraCurrentProject||!veraActiveAssessment)return;
+5467:     if(veraAutosaveTimer){clearTimeout(veraAutosaveTimer);veraAutosaveTimer=null;}
+5468:     const rec=Object.assign({},veraActiveAssessment);
+5469:     rec.project_name=veraCurrentProject.project_name;
+5470:     rec.tree_ref=(treeRefInput&&treeRefInput.value.trim())||rec.tree_ref||"";
+5471:     rec.form_state=veraCaptureFormState();
+5472:     rec.updated_at=veraNowIso();
+5473:     if(opts.formChanged||veraFormDirty){rec.status="draft";rec.completed_at=null;rec.csv_row=null;rec.report_text="";}
+5474:     if(opts.computed||veraComputedDirty){const row=currentCsvRow();if(row){rec.csv_row=row;rec.report_text=reportTextArea?reportTextArea.value:"";}}
+5475:     if(opts.complete){const row=currentCsvRow();if(!row)throw new Error("Run a VERA assessment first.");rec.csv_row=row;rec.report_text=reportTextArea?reportTextArea.value:"";rec.status="complete";rec.completed_at=veraNowIso();}
+5476:     await veraDbPut(VERA_ASSESSMENT_STORE,rec);
+5477:     veraActiveAssessment=rec;
+5478:     veraFormDirty=false;veraComputedDirty=false;
+5479:     localStorage.setItem(VERA_ACTIVE_ASSESSMENT_KEY+":"+rec.project_uuid,rec.assessment_uuid);
+5480:     await veraPutProject(veraCurrentProject);
+5481:     veraSetAutosaveStatus((rec.status==="complete"?"Complete · ":"Auto-saved · ")+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+5482:     await renderSavedTrees();
+5483:   }
+5484:   function veraScheduleAutosave(kind){
+5485:     if(!veraProjectsReady||veraRestoringAssessment||!veraCurrentProject||!veraActiveAssessment)return;
+5486:     if(kind==="computed")veraComputedDirty=true;else veraFormDirty=true;
+5487:     veraSetAutosaveStatus("Saving…");
+5488:     if(veraAutosaveTimer)clearTimeout(veraAutosaveTimer);
+5489:     veraAutosaveTimer=setTimeout(()=>veraPersistActive(kind==="computed"?{computed:true}:{formChanged:true}).catch(e=>{console.error(e);veraSetAutosaveStatus("Auto-save failed — make a project backup");}),700);
+5490:   }
+5491:   async function veraSavePhotosNow(){if(!veraActiveAssessment)return;try{await veraPutPhotos(veraActiveAssessment.assessment_uuid,currentPhotoData);veraSetAutosaveStatus("Photos saved · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));}catch(e){console.error(e);veraSetAutosaveStatus("Photo save failed — export a backup");}}
+5492: 
+5493:   async function veraRestoreAssessment(rec,opts={}){
+5494:     if(!rec)return;
+5495:     veraActiveAssessment=rec;
+5496:     localStorage.setItem(VERA_ACTIVE_ASSESSMENT_KEY+":"+rec.project_uuid,rec.assessment_uuid);
+5497:     veraRestoringAssessment=true;
+5498:     try{
+5499:       if(btnClear)btnClear.click();
+5500:       veraRestoreFormState(rec.form_state);
+5501:       const incomingRef=(opts.tree_ref||"").trim();
+5502:       if(treeRefInput)treeRefInput.value=incomingRef||rec.tree_ref||"";
+5503:       if(incomingRef&&incomingRef!==rec.tree_ref){rec.tree_ref=incomingRef;rec.updated_at=veraNowIso();await veraDbPut(VERA_ASSESSMENT_STORE,rec);}
+5504:       veraRenderPhotos(await veraGetPhotos(rec.assessment_uuid));
+----- lines 5508-5664 -----
+5508:     veraSetAutosaveStatus(rec.status==="complete"?"Complete assessment loaded":"Draft restored");
+5509:     await renderSavedTrees();
+5510:   }
+5511:   async function veraNewAssessment(seed={}){
+5512:     if(!veraCurrentProject)return null;
+5513:     if(veraActiveAssessment)await veraPersistActive().catch(()=>{});
+5514:     veraRestoringAssessment=true;try{if(btnClear)btnClear.click();veraRenderPhotos([]);}finally{veraRestoringAssessment=false;}
+5515:     const rec=veraBlankAssessment(veraCurrentProject,{tree_uuid:seed.tree_uuid||"",tree_ref:seed.tree_ref||"",source:seed.source||veraCurrentProject.source||"standalone",assessment_uuid:seed.assessment_uuid||""});
+5516:     rec.form_state=veraCaptureFormState();if(treeRefInput&&seed.tree_ref)treeRefInput.value=seed.tree_ref;rec.form_state=veraCaptureFormState();
+5517:     await veraDbPut(VERA_ASSESSMENT_STORE,rec);veraActiveAssessment=rec;localStorage.setItem(VERA_ACTIVE_ASSESSMENT_KEY+":"+rec.project_uuid,rec.assessment_uuid);veraRenderProjectHeader();veraSetAutosaveStatus("New draft ready");await renderSavedTrees();return rec;
+5518:   }
+5519: 
+5520:   async function veraFindLinkedAssessment(project_uuid,ctx){
+5521:     if(ctx.assessment_uuid){const exact=await veraDbGet(VERA_ASSESSMENT_STORE,ctx.assessment_uuid);if(exact&&exact.project_uuid===project_uuid)return exact;}
+5522:     if(ctx.tree_uuid){const rows=await veraDbGetAllIndex(VERA_ASSESSMENT_STORE,"project_tree",[project_uuid,ctx.tree_uuid]);if(rows.length)return rows.sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")))[0];}
+5523:     return null;
+5524:   }
+5525:   async function veraSetCurrentProject(project,opts={}){
+5526:     if(!project)return;
+5527:     if(veraActiveAssessment&&veraCurrentProject&&veraCurrentProject.project_uuid!==project.project_uuid)await veraPersistActive().catch(()=>{});
+5528:     veraCurrentProject=project;localStorage.setItem(VERA_ACTIVE_PROJECT_KEY,project.project_uuid);veraRenderProjectHeader();
+5529:     let rec=null;
+5530:     const linked=opts.tree_uuid||opts.assessment_uuid;
+5531:     if(linked)rec=await veraFindLinkedAssessment(project.project_uuid,opts);
+5532:     if(!rec&&!linked){const activeId=localStorage.getItem(VERA_ACTIVE_ASSESSMENT_KEY+":"+project.project_uuid)||"";if(activeId){const a=await veraDbGet(VERA_ASSESSMENT_STORE,activeId);if(a&&a.project_uuid===project.project_uuid)rec=a;}if(!rec){const rows=await veraGetProjectAssessments(project.project_uuid);rec=rows.find(r=>r.status==="draft")||rows[0]||null;}}
+5533:     if(rec)await veraRestoreAssessment(rec,{tree_ref:opts.tree_ref||""});else await veraNewAssessment({tree_uuid:opts.tree_uuid||"",tree_ref:opts.tree_ref||"",source:opts.source||project.source||"standalone",assessment_uuid:opts.assessment_uuid||""});
+5534:   }
+5535:   async function veraCreateProject(name,uuid,source){
+5536:     const n=String(name||"").trim();if(!n){alert("Enter a project name.");return null;}
+5537:     const all=await veraGetAllProjects();if(all.some(p=>p.project_name.trim().toLowerCase()===n.toLowerCase()&&p.project_uuid!==uuid)){alert("A VERA project with that name already exists. Open it or use a different name.");return null;}
+5538:     let p=uuid?await veraGetProject(uuid):null;if(!p)p=veraNewProjectObject(n,uuid,source);else if(n)p.project_name=n;await veraPutProject(p);await veraSetCurrentProject(p,{});return p;
+5539:   }
+5540: 
+5541:   function veraRenderProjectHeader(){
+5542:     if(!veraCurrentProject){if(veraCurrentProjectNameEl)veraCurrentProjectNameEl.textContent="No project open";if(veraCurrentProjectMetaEl)veraCurrentProjectMetaEl.textContent="Create or open a project to enable autosave.";if(veraLinkedTreePill)veraLinkedTreePill.style.display="none";return;}
+5543:     if(veraCurrentProjectNameEl)veraCurrentProjectNameEl.textContent=veraCurrentProject.project_name;
+5544:     if(veraCurrentProjectMetaEl)veraCurrentProjectMetaEl.textContent="Project UUID: "+veraCurrentProject.project_uuid+(veraCurrentProject.source?" · source: "+veraCurrentProject.source:"");
+5545:     if(veraLinkedTreePill){if(veraActiveAssessment&&veraActiveAssessment.tree_uuid){veraLinkedTreePill.style.display="inline-flex";veraLinkedTreePill.textContent=(veraLinkedContext.tree_uuid?"Linked tree":"Tree UUID")+": "+veraShortUuid(veraActiveAssessment.tree_uuid);}else veraLinkedTreePill.style.display="none";}
+5546:   }
+5547: 
+5548:   function veraFlatCsvRecord(rec){
+5549:     const row=Object.assign({},rec.csv_row||{});
+5550:     const first={schema_version:row.schema_version||VERA_DEV8_SCHEMA,project_uuid:rec.project_uuid,project_name:rec.project_name||"",tree_uuid:rec.tree_uuid,assessment_uuid:rec.assessment_uuid,assessment_status:rec.status,created_at:rec.created_at,updated_at:rec.updated_at,completed_at:rec.completed_at||""};
+5551:     delete row.schema_version;
+5552:     return Object.assign(first,row,{report_text:rec.report_text||""});
+5553:   }
+5554:   function veraCsvText(rows){
+5555:     const preferred=["schema_version","project_uuid","project_name","tree_uuid","assessment_uuid","assessment_status","created_at","updated_at","completed_at","assessment_date","assessment_datetime","tree_ref","tree_name","species","dbh_mm","measurement_height_m","girth_m","height_m","latitude","longitude","ancient_status","atf_girth_evidence","fcin_context","fcin_age_central","fcin_age_low","fcin_age_high","independent_maturity_evidence","independent_maturity_note","age_pass","condition_pass","openbard_dbh_band","openbard_size_percentile","openbard_dbh_percentile","habitat_complete","habitat_percentile","habitat_rarity_label","habitat_reference_basis","habitat_reference_key","habitat_reference_n","habitat_reference_dbh_span","replacement_evidence","openbard_dbh_p95_mm","openbard_height_evidence","openbard_height_p95_m","vai_condition","vai_features","vtem_condition","vtem_assessed","vtem_percentile","vtem_dbh_class","vtem_reference_basis","vtem_reference_key","vtem_reference_n","vtem_reference_dbh_span","vtem_rarity_replacement_signal","vtem_features","heritage_value","heritage_features","heritage_note","cultural_value","cultural_features","cultural_note","primary_route","value_pathways","vera_conclusion","veteranisation_description","assessor_notes","target_use","report_text"];
+5556:     const keys=Array.from(new Set(preferred.concat(...rows.map(r=>Object.keys(r)))));return keys.join(",")+"\n"+rows.map(r=>keys.map(k=>csvEscape(r[k])).join(",")).join("\n")+"\n";
+5557:   }
+5558:   async function veraExportCurrentAssessment(){
+5559:     if(!veraActiveAssessment){alert("No assessment is open.");return;}
+5560:     if(veraFormDirty||veraComputedDirty)await veraPersistActive(veraComputedDirty?{computed:true}:{formChanged:true});
+5561:     const rec=await veraDbGet(VERA_ASSESSMENT_STORE,veraActiveAssessment.assessment_uuid);if(!rec||!rec.csv_row){alert("Run the VERA assessment before exporting CSV.");return;}
+5562:     downloadTextFile(veraSlug(veraCurrentProject.project_name)+"_"+veraSlug(rec.tree_ref||"assessment")+"_VERA.csv",veraCsvText([veraFlatCsvRecord(rec)]),"text/csv;charset=utf-8");
+5563:   }
+5564:   async function exportSavedTreesCsv(){
+5565:     if(!veraCurrentProject){alert("Open a VERA project first.");return;}
+5566:     await veraPersistActive().catch(()=>{});const all=await veraGetProjectAssessments(veraCurrentProject.project_uuid),rows=all.filter(r=>r.csv_row).map(veraFlatCsvRecord);if(!rows.length){alert("This project has no assessed records to export yet. Draft form data remains safely in the project backup.");return;}
+5567:     const skipped=all.length-rows.length;downloadTextFile(veraSlug(veraCurrentProject.project_name)+"_VERA_assessments.csv",veraCsvText(rows),"text/csv;charset=utf-8");if(skipped)veraSetAutosaveStatus("Project CSV exported · "+skipped+" unassessed draft"+(skipped===1?"":"s")+" retained in project storage");
+5568:   }
+5569:   async function saveCurrentTreeToList(){
+5570:     if(!veraCurrentProject||!veraActiveAssessment){alert("Create or open a VERA project first.");return;}
+5571:     try{await veraPersistActive({complete:true});alert("Assessment completed and saved in “"+veraCurrentProject.project_name+"”.");}catch(e){alert(e.message||"Run a VERA assessment first, then complete it.");}
+5572:   }
+5573: 
+5574:   async function renderSavedTrees(){
+5575:     if(!savedTreesSummary||!savedTreesList)return;
+5576:     if(!veraCurrentProject){savedTreesSummary.textContent="No project open.";savedTreesList.style.display="none";return;}
+5577:     const rows=await veraGetProjectAssessments(veraCurrentProject.project_uuid);savedTreesSummary.textContent=rows.length?(rows.length+" assessment"+(rows.length===1?"":"s")+" in this project · "+rows.filter(r=>r.status==="complete").length+" complete") : "No assessments in this project yet.";
+5578:     if(!rows.length){savedTreesList.style.display="none";savedTreesList.innerHTML="";return;}
+5579:     savedTreesList.style.display="block";
+5580:     savedTreesList.innerHTML=rows.map((r,i)=>{const csv=r.csv_row||{},label=r.tree_ref||csv.tree_ref||("Assessment "+(i+1)),bits=[csv.species,csv.ancient_status,csv.vera_conclusion].filter(Boolean).join(" · ");return `<div class="vera-assessment-row"><div><strong>${veraHtml(label)}</strong> <span class="${r.status==="complete"?"vera-status-complete":"vera-status-draft"}">${veraHtml(r.status)}</span><div class="help">${veraHtml(bits||("Tree UUID "+veraShortUuid(r.tree_uuid)))}</div></div><div class="vera-assessment-actions"><button type="button" class="btn-secondary" data-vera-open-assessment="${veraHtml(r.assessment_uuid)}">Open</button><button type="button" class="btn-secondary" data-vera-export-assessment="${veraHtml(r.assessment_uuid)}">CSV</button><button type="button" class="btn-ghost" data-vera-delete-assessment="${veraHtml(r.assessment_uuid)}">Delete</button></div></div>`;}).join("");
+5581:     savedTreesList.querySelectorAll("[data-vera-open-assessment]").forEach(b=>b.onclick=async()=>{const r=await veraDbGet(VERA_ASSESSMENT_STORE,b.dataset.veraOpenAssessment);if(r)await veraRestoreAssessment(r,{});});
+5582:     savedTreesList.querySelectorAll("[data-vera-export-assessment]").forEach(b=>b.onclick=async()=>{const r=await veraDbGet(VERA_ASSESSMENT_STORE,b.dataset.veraExportAssessment);if(!r||!r.csv_row){alert("Run this assessment before exporting CSV.");return;}downloadTextFile(veraSlug(veraCurrentProject.project_name)+"_"+veraSlug(r.tree_ref||"assessment")+"_VERA.csv",veraCsvText([veraFlatCsvRecord(r)]),"text/csv;charset=utf-8");});
+5583:     savedTreesList.querySelectorAll("[data-vera-delete-assessment]").forEach(b=>b.onclick=async()=>{const r=await veraDbGet(VERA_ASSESSMENT_STORE,b.dataset.veraDeleteAssessment);if(!r)return;if(!confirm("Delete this VERA assessment from the local project?"))return;await veraDbDelete(VERA_ASSESSMENT_STORE,r.assessment_uuid);await veraDeletePhotos(r.assessment_uuid);if(veraActiveAssessment&&veraActiveAssessment.assessment_uuid===r.assessment_uuid)await veraNewAssessment({tree_uuid:veraLinkedContext.tree_uuid||"",tree_ref:veraLinkedContext.tree_ref||"",source:veraLinkedContext.source||veraCurrentProject.source});await renderSavedTrees();});
+5584:   }
+5585: 
+5586:   async function veraProjectBundle(project){const assessments=await veraGetProjectAssessments(project.project_uuid);const photos=[];for(const a of assessments){const p=await veraGetPhotos(a.assessment_uuid);if(p.length)photos.push({assessment_uuid:a.assessment_uuid,photos:p});}return {project,assessments,photos};}
+5587:   async function veraDownloadProjectBackup(project){if(!project)return;await veraPersistActive().catch(()=>{});const bundle=await veraProjectBundle(project);const payload={schema:VERA_PROJECT_BACKUP_SCHEMA,exported_at:veraNowIso(),...bundle};downloadTextFile(veraSlug(project.project_name)+"_VERA_project_backup_"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(payload,null,2),"application/json;charset=utf-8");}
+5588:   async function veraBackupAllProjects(){await veraPersistActive().catch(()=>{});const projects=await veraGetAllProjects(),bundles=[];for(const p of projects)bundles.push(await veraProjectBundle(p));downloadTextFile("VERA_all_projects_backup_"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({schema:VERA_ALL_BACKUP_SCHEMA,exported_at:veraNowIso(),projects:bundles},null,2),"application/json;charset=utf-8");}
+5589:   async function veraDeleteProjectData(project_uuid){const rows=await veraGetProjectAssessments(project_uuid);for(const a of rows){await veraDbDelete(VERA_ASSESSMENT_STORE,a.assessment_uuid);await veraDeletePhotos(a.assessment_uuid);}await veraDbDelete(VERA_PROJECT_STORE,project_uuid);}
+5590:   async function veraRestoreBundle(bundle){
+5591:     if(!bundle||!bundle.project||!bundle.project.project_uuid)return null;const p=bundle.project,existing=await veraGetProject(p.project_uuid);if(existing&&!confirm("Project “"+p.project_name+"” already exists. Replace its local copy with this backup?"))return null;if(existing)await veraDeleteProjectData(p.project_uuid);await veraDbPut(VERA_PROJECT_STORE,p);for(const a of (Array.isArray(bundle.assessments)?bundle.assessments:[]))await veraDbPut(VERA_ASSESSMENT_STORE,a);if(veraProjectDb){for(const ph of (Array.isArray(bundle.photos)?bundle.photos:[]))await veraPutPhotos(ph.assessment_uuid,ph.photos||[]);}return p;
+5592:   }
+5593:   async function veraRestoreBackupFile(file){
+5594:     if(!file)return;let obj;try{obj=JSON.parse(await file.text());}catch(e){alert("That file is not valid JSON.");return;}
+5595:     let restored=[];
+5596:     if(obj&&obj.schema===VERA_PROJECT_BACKUP_SCHEMA&&obj.project){const p=await veraRestoreBundle(obj);if(p)restored.push(p);}
+5597:     else if(obj&&obj.schema===VERA_ALL_BACKUP_SCHEMA&&Array.isArray(obj.projects)){for(const b of obj.projects){const p=await veraRestoreBundle(b);if(p)restored.push(p);}}
+5598:     else {alert("This is not a VERA Projects v2 backup.");return;}
+5599:     if(restored.length){await veraSetCurrentProject(restored[0],{});alert("VERA project backup restored.");}
+5600:   }
+5601: 
+5602:   async function veraRenderProjectManager(){
+5603:     if(!veraProjectManagerList)return;const projects=await veraGetAllProjects();const counts={};for(const p of projects)counts[p.project_uuid]=(await veraGetProjectAssessments(p.project_uuid)).length;
+5604:     veraProjectManagerList.innerHTML=projects.length?projects.map(p=>'<div class="vera-project-item '+(veraCurrentProject&&p.project_uuid===veraCurrentProject.project_uuid?"active":"")+'"><div class="vera-project-item-head"><div><div class="vera-project-item-name">'+veraHtml(p.project_name)+'</div><div class="vera-project-item-meta">'+counts[p.project_uuid]+' assessment'+(counts[p.project_uuid]===1?"":"s")+' · '+veraHtml(p.project_uuid)+'</div></div><div class="vera-project-item-actions"><button class="btn-primary" data-vera-open-project="'+veraHtml(p.project_uuid)+'">Open</button><button class="btn-secondary" data-vera-rename-project="'+veraHtml(p.project_uuid)+'">Rename</button><button class="btn-secondary" data-vera-backup-project="'+veraHtml(p.project_uuid)+'">Backup</button><button class="btn-ghost" data-vera-delete-project="'+veraHtml(p.project_uuid)+'">Delete</button></div></div></div>').join(""):'<div class="help">No VERA projects saved on this device.</div>';
+5605:     veraProjectManagerList.querySelectorAll("[data-vera-open-project]").forEach(b=>b.onclick=async()=>{const p=await veraGetProject(b.dataset.veraOpenProject);if(p){veraProjectManagerDialog.close();await veraSetCurrentProject(p,{});}});
+5606:     veraProjectManagerList.querySelectorAll("[data-vera-rename-project]").forEach(b=>b.onclick=async()=>{const p=await veraGetProject(b.dataset.veraRenameProject);if(!p)return;const n=prompt("Rename VERA project",p.project_name);if(!n||!n.trim())return;const all=await veraGetAllProjects();if(all.some(x=>x.project_uuid!==p.project_uuid&&x.project_name.trim().toLowerCase()===n.trim().toLowerCase())){alert("A project with that name already exists.");return;}p.project_name=n.trim();await veraPutProject(p);const rows=await veraGetProjectAssessments(p.project_uuid);for(const a of rows){a.project_name=p.project_name;await veraDbPut(VERA_ASSESSMENT_STORE,a);}if(veraCurrentProject&&veraCurrentProject.project_uuid===p.project_uuid)veraCurrentProject=p;veraRenderProjectHeader();await veraRenderProjectManager();await renderSavedTrees();});
+5607:     veraProjectManagerList.querySelectorAll("[data-vera-backup-project]").forEach(b=>b.onclick=async()=>{const p=await veraGetProject(b.dataset.veraBackupProject);if(p)await veraDownloadProjectBackup(p);});
+5608:     veraProjectManagerList.querySelectorAll("[data-vera-delete-project]").forEach(b=>b.onclick=async()=>{const p=await veraGetProject(b.dataset.veraDeleteProject);if(!p||!confirm("Delete project “"+p.project_name+"” and all of its local assessments? Export a backup first if required."))return;await veraDeleteProjectData(p.project_uuid);if(veraCurrentProject&&veraCurrentProject.project_uuid===p.project_uuid){veraCurrentProject=null;veraActiveAssessment=null;const remaining=await veraGetAllProjects();if(remaining.length)await veraSetCurrentProject(remaining[0],{});else{veraRenderProjectHeader();veraSetAutosaveStatus("Create or open a project to enable autosave");}}await veraRenderProjectManager();await renderSavedTrees();});
+5609:   }
+5610: 
+5611:   async function veraReadPublicMirror(){
+5612:     try{
+5613:       if(!window.indexedDB||typeof indexedDB.databases!=="function")return[];
+5614:       const known=await indexedDB.databases();
+5615:       if(!known.some(d=>d&&d.name==="VERA_RecordStore_v1"))return[];
+5616:       return await new Promise(resolve=>{const req=indexedDB.open("VERA_RecordStore_v1");req.onerror=()=>resolve([]);req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains("record_sets")){db.close();resolve([]);return;}const tx=db.transaction("record_sets","readonly"),rq=tx.objectStore("record_sets").get("public-v1");rq.onsuccess=()=>{const r=rq.result;db.close();resolve(r&&Array.isArray(r.rows)?r.rows:[]);};rq.onerror=()=>{db.close();resolve([]);};};});
+5617:     }catch(e){return[];}
+5618:   }
+5619:   async function veraMigratePublicRecords(){
+5620:     if(localStorage.getItem(VERA_MIGRATION_KEY)==="done")return null;let rows=[];
+5621:     for(const k of [VERA_SAVED_TREES_KEY,VERA_LEGACY_SAVED_TREES_KEY,VERA_OLDER_SAVED_TREES_KEY]){try{const x=JSON.parse(localStorage.getItem(k)||"[]");if(Array.isArray(x))rows.push(...x);}catch(e){}}
+5622:     rows.push(...await veraReadPublicMirror());const seen=new Set();rows=rows.filter(r=>{const k=[r.assessment_datetime||"",r.tree_ref||r.tree_name||"",r.species||"",r.dbh_mm||"",r.vera_conclusion||""].join("|");if(seen.has(k))return false;seen.add(k);return true;});
+5623:     let p=null;if(rows.length){p=veraNewProjectObject("Imported VERA assessments",null,"legacy-import");await veraDbPut(VERA_PROJECT_STORE,p);for(const row of rows){const when=row.assessment_datetime||veraNowIso();const a={record_schema:VERA_PROJECT_RECORD_SCHEMA,assessment_uuid:veraUuid(),project_uuid:p.project_uuid,project_name:p.project_name,tree_uuid:row.tree_uuid||veraUuid(),tree_ref:row.tree_ref||row.tree_name||"",source:"legacy-import",status:"complete",created_at:when,updated_at:when,completed_at:when,form_state:null,csv_row:Object.assign({},row),report_text:row.report_text||""};await veraDbPut(VERA_ASSESSMENT_STORE,a);}}
+5624:     localStorage.setItem(VERA_MIGRATION_KEY,"done");return p;
+5625:   }
+5626: 
+5627:   async function veraInitProjects(){
+5628:     await veraOpenProjectDb();const imported=await veraMigratePublicRecords();veraLinkedContext=veraParseLinkContext();let p=null;
+5629:     if(veraLinkedContext.project_uuid){p=await veraGetProject(veraLinkedContext.project_uuid);if(!p){p=veraNewProjectObject(veraLinkedContext.project_name||"Linked survey project",veraLinkedContext.project_uuid,veraLinkedContext.source||"linked");await veraDbPut(VERA_PROJECT_STORE,p);}else if(veraLinkedContext.project_name&&p.project_name!==veraLinkedContext.project_name){p.project_name=veraLinkedContext.project_name;await veraPutProject(p);}}
+5630:     if(!p){const active=localStorage.getItem(VERA_ACTIVE_PROJECT_KEY)||"";p=active?await veraGetProject(active):null;}
+5631:     if(!p&&imported)p=imported;
+5632:     if(!p){const all=await veraGetAllProjects();p=all[0]||null;}
+5633:     veraProjectsReady=true;
+5634:     if(p)await veraSetCurrentProject(p,{tree_uuid:veraLinkedContext.tree_uuid,tree_ref:veraLinkedContext.tree_ref,assessment_uuid:veraLinkedContext.assessment_uuid,source:veraLinkedContext.source});
+5635:     else{veraRenderProjectHeader();veraSetAutosaveStatus("Create or open a project to enable autosave");setTimeout(()=>{if(veraNewProjectDialog&&!veraNewProjectDialog.open){veraNewProjectName.value="";veraNewProjectDialog.showModal();setTimeout(()=>veraNewProjectName.focus(),40);}},120);}
+5636:   }
+5637:   if (btnUseGps) btnUseGps.addEventListener("click", () => {
+5638:     if (!navigator.geolocation) { if (gpsStatus) gpsStatus.textContent = "GPS is not available in this browser."; return; }
+5639:     if (gpsStatus) gpsStatus.textContent = "Getting location…";
+5640:     navigator.geolocation.getCurrentPosition(pos => {
+5641:       if (gpsLatInput) gpsLatInput.value = pos.coords.latitude.toFixed(6);
+5642:       if (gpsLonInput) gpsLonInput.value = pos.coords.longitude.toFixed(6);
+5643:       if (gpsStatus) gpsStatus.textContent = "Location captured. Accuracy approx. " + Math.round(pos.coords.accuracy) + " m.";
+5644:     }, err => {
+5645:       if (gpsStatus) gpsStatus.textContent = "Location not captured: " + err.message;
+5646:     }, { enableHighAccuracy:true, timeout:12000, maximumAge:60000 });
+5647:   });
+5648:   if (btnSaveTree) btnSaveTree.addEventListener("click",()=>saveCurrentTreeToList().catch(e=>{console.error(e);alert("Could not save this VERA assessment.");}));
+5649:   if (btnExportCurrentCsv) btnExportCurrentCsv.addEventListener("click",()=>veraExportCurrentAssessment().catch(console.error));
+5650:   if (btnExportSavedCsv) btnExportSavedCsv.addEventListener("click",()=>exportSavedTreesCsv().catch(console.error));
+5651:   if (btnClearSavedTrees) btnClearSavedTrees.addEventListener("click",async()=>{await veraRenderProjectManager();if(veraProjectManagerDialog)veraProjectManagerDialog.showModal();});
+5652:   if (btnVeraOpenProject) btnVeraOpenProject.addEventListener("click",async()=>{await veraRenderProjectManager();veraProjectManagerDialog.showModal();});
+5653:   if (btnVeraNewProject) btnVeraNewProject.addEventListener("click",()=>{veraNewProjectName.value="";veraNewProjectDialog.showModal();setTimeout(()=>veraNewProjectName.focus(),30);});
+5654:   if (btnVeraNewProjectCancel) btnVeraNewProjectCancel.addEventListener("click",()=>veraNewProjectDialog.close());
+5655:   if (btnVeraCreateProject) btnVeraCreateProject.addEventListener("click",async()=>{const p=await veraCreateProject(veraNewProjectName.value,null,"standalone");if(p)veraNewProjectDialog.close();});
+5656:   if (veraNewProjectName) veraNewProjectName.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();btnVeraCreateProject.click();}});
+5657:   if (btnVeraNewAssessment) btnVeraNewAssessment.addEventListener("click",async()=>{if(!veraCurrentProject){alert("Create or open a project first.");return;}await veraNewAssessment({source:veraCurrentProject.source||"standalone"});});
+5658:   if (btnVeraProjectManagerClose) btnVeraProjectManagerClose.addEventListener("click",()=>veraProjectManagerDialog.close());
+5659:   if (btnVeraBackupProject) btnVeraBackupProject.addEventListener("click",()=>{if(veraCurrentProject)veraDownloadProjectBackup(veraCurrentProject);else alert("Open a project first.");});
+5660:   if (btnVeraBackupAll) btnVeraBackupAll.addEventListener("click",()=>veraBackupAllProjects().catch(console.error));
+5661:   function veraChooseRestoreFile(){if(veraRestoreProjectFile){veraRestoreProjectFile.value="";veraRestoreProjectFile.click();}}
+5662:   if (btnVeraRestoreFromManager) btnVeraRestoreFromManager.addEventListener("click",veraChooseRestoreFile);
+5663:   if (veraRestoreProjectFile) veraRestoreProjectFile.addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(f)await veraRestoreBackupFile(f);if(veraProjectManagerDialog&&veraProjectManagerDialog.open)await veraRenderProjectManager();});
+5664:   const oldBackupBtn=document.getElementById("btnBackupSavedJson"); if(oldBackupBtn)oldBackupBtn.addEventListener("click",()=>{if(veraCurrentProject)veraDownloadProjectBackup(veraCurrentProject);else alert("Open a project first.");});
