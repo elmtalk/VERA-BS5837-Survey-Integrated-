@@ -24,6 +24,22 @@ jobs:
               assert '</body>' in html, 'App has no closing body; cannot inject safely'
               html = html.replace('</body>', tag + '\n</body>', 1)
               app.write_text(html, encoding='utf-8')
+          # Reuse an existing Mergin project when incoming per-feature UUID changes.
+          old = 'if(veraLinkedContext.project_uuid){p=await veraGetProject(veraLinkedContext.project_uuid);if(!p){p=veraNewProjectObject(veraLinkedContext.project_name||"Linked survey project",veraLinkedContext.project_uuid,veraLinkedContext.source||"linked");await veraDbPut(VERA_PROJECT_STORE,p);}else if(veraLinkedContext.project_name&&p.project_name!==veraLinkedContext.project_name){p.project_name=veraLinkedContext.project_name;await veraPutProject(p);}}'
+          new = '''if(veraLinkedContext.project_uuid){
+            p=await veraGetProject(veraLinkedContext.project_uuid);
+            if(!p && veraLinkedContext.project_name && (veraLinkedContext.source==="mergin" || veraLinkedContext.source==="linked")){
+              const matches=(await veraGetAllProjects()).filter(x=>x.project_name.trim().toLowerCase()===veraLinkedContext.project_name.trim().toLowerCase() && (x.source==="mergin" || x.source==="linked"));
+              if(matches.length){matches.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));p=matches[0];}
+            }
+            if(!p){p=veraNewProjectObject(veraLinkedContext.project_name||"Linked survey project",veraLinkedContext.project_uuid,veraLinkedContext.source||"linked");await veraDbPut(VERA_PROJECT_STORE,p);}
+            else if(veraLinkedContext.project_name&&p.project_name!==veraLinkedContext.project_name){p.project_name=veraLinkedContext.project_name;await veraPutProject(p);}
+          }'''
+          if old in html:
+              html = html.replace(old, new, 1)
+              app.write_text(html, encoding='utf-8')
+          elif 'const matches=(await veraGetAllProjects())' not in html:
+              raise RuntimeError('Project-linking code changed; manual review required')
           sw = Path('sw.js')
           if sw.exists():
               js = sw.read_text(encoding='utf-8')
