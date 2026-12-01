@@ -148,24 +148,10 @@
   async function run(fn) { try { status.textContent='Working…';await fn();if(status.textContent==='Working…')status.textContent='Finished'; } catch(e){console.error('VERA advanced save/export:',e);status.textContent='Error: '+e.message;alert('Save/export error: '+e.message);} }
   const panel=document.createElement('details');panel.id='vera-advanced-tools';
   panel.style.cssText='position:fixed;bottom:12px;right:12px;z-index:2147483000;max-width:min(340px,calc(100vw - 24px));background:#132132;color:#fff;border:1px solid #6e9a90;border-radius:10px;padding:10px;font:13px/1.5 system-ui;box-shadow:0 4px 24px #0008';
-  panel.innerHTML='<summary style="cursor:pointer;font-weight:700">Advanced save & export</summary><p style="margin:8px 0">Browser-storage backup, including stored photos where present. ZIP exports the selected project only (with assessment CSV and saved photos). Full JSON backup exports all projects.</p><div id="vera-export-buttons" style="display:flex;flex-wrap:wrap;gap:6px"></div><small id="vera-export-status" role="status"></small>';
+  panel.innerHTML='<summary style="cursor:pointer;font-weight:700">Advanced save & export</summary><p style="margin:8px 0">Browser-storage backup, including stored photos where present. ZIP exports the selected project only (with assessment CSV and saved photos). Full JSON backup exports all projects. Attach the ZIP manually in your email app.</p><div id="vera-export-buttons" style="display:flex;flex-wrap:wrap;gap:6px"></div><small id="vera-export-status" role="status"></small>';
   document.body.append(panel);
   const buttons=panel.querySelector('#vera-export-buttons'),status=panel.querySelector('#vera-export-status');
   function button(label,action){const b=document.createElement('button');b.textContent=label;b.type='button';b.style.cssText='background:#e1f1e9;color:#10251f;border:0;border-radius:5px;padding:7px;cursor:pointer;font-weight:600';b.addEventListener('click',()=>run(action));buttons.append(b);}
-  // Prepare a complete local ZIP first, then share from a separate user tap.
-  // Web Share API requires user activation and cannot reliably be called after long IndexedDB reads.
-  let preparedShare = null;
-  const recipientRow = document.createElement('label');
-  recipientRow.style.cssText = 'display:block;margin:8px 0 6px';
-  recipientRow.textContent = 'Email recipient: ';
-  const recipientInput = document.createElement('input');
-  recipientInput.type = 'email';
-  recipientInput.placeholder = 'recipient@example.com';
-  recipientInput.value = localStorage.getItem('vera_export_email_recipient') || 'jamesroberts@logikaconsultants.co.uk';
-  recipientInput.style.cssText = 'box-sizing:border-box;width:100%;margin-top:3px;padding:7px;border-radius:5px;border:1px solid #9fb7ad;color:#111;background:#fff';
-  recipientInput.addEventListener('change',()=>localStorage.setItem('vera_export_email_recipient',recipientInput.value.trim()));
-  recipientRow.append(recipientInput);
-  buttons.before(recipientRow);
   function activeProjectOnly(data) {
     const id = data.localStorage['vera_projects_v2_active_project'];
     if (!id) throw Error('No active VERA project selected. Open a project before exporting a ZIP.');
@@ -207,46 +193,6 @@
     }
     return { filename:'VERA-'+String(data.project_name||'project').replace(/[^a-z0-9_-]/gi,'_').slice(0,50)+'-'+stamp()+'.zip', blob:zip(files), manifest };
   }
-  const prepareButton=document.createElement('button');
-  prepareButton.type='button'; prepareButton.textContent='Save & prepare email ZIP';
-  prepareButton.style.cssText='background:#cce7ce;color:#10251f;border:0;border-radius:5px;padding:7px;cursor:pointer;font-weight:700';
-  buttons.append(prepareButton);
-  const sendButton=document.createElement('button');
-  sendButton.type='button';sendButton.textContent='Share / email ZIP';sendButton.disabled=true;
-  sendButton.style.cssText='background:#e1f1e9;color:#10251f;border:0;border-radius:5px;padding:7px;cursor:pointer;font-weight:600';
-  buttons.append(sendButton);
-  prepareButton.addEventListener('click',()=>run(async()=>{
-    // Upstream VERA autosaves editable drafts; allow its debounced handler to settle.
-    // This is NOT a substitute for completing/saving an assessment in the original app.
-    const active=document.activeElement;
-    if(active && typeof active.blur==='function') active.blur();
-    await new Promise(resolve=>setTimeout(resolve,1500));
-    const data=await capture();
-    preparedShare=makeBundle(data);
-    sendButton.disabled=false;
-    status.textContent='Project ZIP prepared ('+preparedShare.manifest.databases.reduce((n,d)=>n+d.stores.reduce((m,s)=>m+s.records,0),0)+' records). Tap Share / email ZIP. Original VERA save should be completed first.';
-  }));
-  sendButton.addEventListener('click',()=>{
-    if(!preparedShare) return;
-    const prepared=preparedShare;
-    const file=new File([prepared.blob],prepared.filename,{type:'application/zip'});
-    const to=recipientInput.value.trim();
-    const subject='VERA survey export — '+new Date().toLocaleDateString('en-GB');
-    const message='Please find attached the VERA survey ZIP export ('+prepared.filename+').';
-    const fallback=()=>{
-      download(prepared.filename,prepared.blob,'application/zip');
-      if(confirm('ZIP downloaded. Open an email draft to '+(to||'your chosen recipient')+'? You must manually attach the downloaded ZIP.')) {
-        location.href='mailto:'+(to?encodeURIComponent(to):'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message+'\\n\\nAttach the ZIP from Downloads before sending.');
-      }
-      status.textContent='ZIP downloaded. Attach it manually to the email before sending.';
-    };
-    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
-      // The share sheet includes email apps; choose email and confirm the attachment/recipient there.
-      navigator.share({files:[file],title:subject,text:message+' Recipient: '+to}).then(()=>{
-        status.textContent='Share sheet closed. Check the message in your chosen email app was actually sent.';
-      }).catch(e=>{if(e.name!=='AbortError'){console.warn(e);fallback();}});
-    } else fallback();
-  });
   button('Consolidate same-name Mergin projects',async()=>{
     const snapshot=await capture();
     const dbData=snapshot.databases.find(d=>d.name==='VERA_Projects_v2');
