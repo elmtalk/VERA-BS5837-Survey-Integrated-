@@ -247,6 +247,41 @@
       }).catch(e=>{if(e.name!=='AbortError'){console.warn(e);fallback();}});
     } else fallback();
   });
+  button('Consolidate same-name Mergin projects',async()=>{
+    const snapshot=await capture();
+    const dbData=snapshot.databases.find(d=>d.name==='VERA_Projects_v2');
+    if(!dbData) throw Error('VERA projects database not found.');
+    const store=dbData.stores.find(s=>s.name==='projects');
+    const assessments=dbData.stores.find(s=>s.name==='assessments');
+    const activeId=localStorage.getItem('vera_projects_v2_active_project');
+    const active=store?.records.find(r=>r.value?.project_uuid===activeId)?.value;
+    if(!active) throw Error('Open a project to consolidate its matching projects.');
+    if(!['mergin','linked'].includes(active.source)) throw Error('Only Mergin-linked projects can be consolidated by name.');
+    const matches=store.records.map(r=>r.value).filter(p=>p.project_name?.trim().toLowerCase()===active.project_name.trim().toLowerCase() && ['mergin','linked'].includes(p.source));
+    if(matches.length<2){alert('There is only one Mergin project with this name. No changes needed.');return;}
+    const ids=new Set(matches.map(p=>p.project_uuid));
+    const linked=assessments.records.filter(r=>ids.has(r.value?.project_uuid));
+    const uniqueIds=new Set(linked.map(r=>r.value.assessment_uuid));
+    if(uniqueIds.size!==linked.length) throw Error('Duplicate assessment UUID collision. No changes made.');
+    const canonical=matches.slice().sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')))[0];
+    const backupName='VERA-BEFORE-MERGE-'+stamp()+'.json';
+    download(backupName,JSON.stringify(snapshot,null,2),'application/json');
+    if(!confirm('A full backup has been downloaded: '+backupName+'\n\nMerge '+matches.length+' projects named "'+active.project_name+'" containing '+linked.length+' assessments into one project? Review the backup in Downloads before confirming. The original project UUIDs will be consolidated, but tree and assessment UUIDs will be preserved.'))return;
+    const db=await openDB('VERA_Projects_v2');
+    try{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(['projects','assessments'],'readwrite');
+        const ps=tx.objectStore('projects'),as=tx.objectStore('assessments');
+        for(const r of linked)as.put({...r.value,project_uuid:canonical.project_uuid,project_name:canonical.project_name});
+        for(const p of matches)if(p.project_uuid!==canonical.project_uuid)ps.delete(p.project_uuid);
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+      });
+    }finally{db.close();}
+    localStorage.setItem('vera_projects_v2_active_project',canonical.project_uuid);
+    for(const p of matches)if(p.project_uuid!==canonical.project_uuid)localStorage.removeItem('vera_projects_v2_active_assessment:'+p.project_uuid);
+    alert('Consolidated '+linked.length+' assessments into "'+canonical.project_name+'". The app will reload. Keep the downloaded backup.');
+    location.reload();
+  });
   button('Backup JSON',async()=>{const data=await capture();download('VERA-backup-'+stamp()+'.json',JSON.stringify(data,null,2),'application/json');});
   button('Export ZIP + CSV',async()=>{const bundle=makeBundle(await capture());download(bundle.filename,bundle.blob,'application/zip');});
   const file=document.createElement('input');file.type='file';file.accept='.json,.zip,application/json,application/zip';file.style.display='none';panel.append(file);
