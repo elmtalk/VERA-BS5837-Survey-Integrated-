@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vproj-20261201-no-email-v2';
+const CACHE_NAME = 'vproj-20261201-photo-export-v3';
 const CORE_ASSETS = [
   './', './index.html', './advanced-save-export.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png', './LICENSE.txt'
