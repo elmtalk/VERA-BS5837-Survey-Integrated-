@@ -5626,7 +5626,15 @@ girthInput.value = "";
 
   async function veraInitProjects(){
     await veraOpenProjectDb();const imported=await veraMigratePublicRecords();veraLinkedContext=veraParseLinkContext();let p=null;
-    if(veraLinkedContext.project_uuid){p=await veraGetProject(veraLinkedContext.project_uuid);if(!p){p=veraNewProjectObject(veraLinkedContext.project_name||"Linked survey project",veraLinkedContext.project_uuid,veraLinkedContext.source||"linked");await veraDbPut(VERA_PROJECT_STORE,p);}else if(veraLinkedContext.project_name&&p.project_name!==veraLinkedContext.project_name){p.project_name=veraLinkedContext.project_name;await veraPutProject(p);}}
+    if(veraLinkedContext.project_uuid){
+  p=await veraGetProject(veraLinkedContext.project_uuid);
+  if(!p && veraLinkedContext.project_name && (veraLinkedContext.source==="mergin" || veraLinkedContext.source==="linked")){
+    const matches=(await veraGetAllProjects()).filter(x=>x.project_name.trim().toLowerCase()===veraLinkedContext.project_name.trim().toLowerCase() && (x.source==="mergin" || x.source==="linked"));
+    if(matches.length){matches.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));p=matches[0];}
+  }
+  if(!p){p=veraNewProjectObject(veraLinkedContext.project_name||"Linked survey project",veraLinkedContext.project_uuid,veraLinkedContext.source||"linked");await veraDbPut(VERA_PROJECT_STORE,p);}
+  else if(veraLinkedContext.project_name&&p.project_name!==veraLinkedContext.project_name){p.project_name=veraLinkedContext.project_name;await veraPutProject(p);}
+}
     if(!p){const active=localStorage.getItem(VERA_ACTIVE_PROJECT_KEY)||"";p=active?await veraGetProject(active):null;}
     if(!p&&imported)p=imported;
     if(!p){const all=await veraGetAllProjects();p=all[0]||null;}
