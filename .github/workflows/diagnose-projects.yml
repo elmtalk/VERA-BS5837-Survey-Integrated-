@@ -1,0 +1,45 @@
+name: Diagnose VERA Mergin project linkage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diagnose-projects.yml'
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project linkage excerpts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          lines=Path('index.html').read_text(encoding='utf-8').splitlines()
+          needles=[r'project_uuid',r'project_name',r'tree_uuid',r'createProject',r'getOrCreate',r'URLSearchParams',r'vera_projects_v2',r'newProject',r'activeProject']
+          hits=[i for i,l in enumerate(lines) if any(re.search(p,l,re.I) for p in needles)]
+          groups=[]
+          for i in hits:
+              st=max(0,i-7);en=min(len(lines),i+9)
+              if groups and st<=groups[-1][1]+2:groups[-1]=(groups[-1][0],max(groups[-1][1],en))
+              else:groups.append((st,en))
+          text=[]
+          for st,en in groups:
+              if st>len(lines):continue
+              text.append('----- lines %d-%d -----'%(st+1,en))
+              text.extend('%d: %s'%(j+1,lines[j]) for j in range(st,en))
+          out='\n'.join(text)
+          Path('project-linkage-diagnostic.txt').write_text(out[:140000],encoding='utf-8')
+          print('Total lines',len(lines),'matches',len(hits),'excerpts bytes',len(out))
+          PY
+      - name: Commit diagnosis
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add project-linkage-diagnostic.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Capture non-executable VERA project link diagnostic [skip ci]"
+            git push
+          fi
