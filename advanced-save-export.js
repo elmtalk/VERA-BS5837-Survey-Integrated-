@@ -230,7 +230,7 @@
     manifest.photo_export = data.photo_export;
     files.push(['manifest.json',JSON.stringify(manifest,null,2)]);
     const assessments = data.databases.flatMap(db => (db.stores.find(st => st.name === 'assessments')?.records || []).map(r => r.value));
-    const schedule = assessments.map(a => ({project_uuid:a.project_uuid,project_name:a.project_name,assessment_uuid:a.assessment_uuid,tree_uuid:a.tree_uuid,tree_ref:a.tree_ref,status:a.status,...(a.csv_row || {})}));
+    const schedule = assessments.map(a => ({project_uuid:a.project_uuid,project_name:a.project_name,assessment_uuid:a.assessment_uuid,tree_uuid:a.tree_uuid,tree_ref:a.tree_ref,status:a.status,...(a.csv_row || {}),...(a.csv_row && !a.csv_row.methodology_version ? {methodology_version:"legacy-unversioned"} : {}),...(a.previous_assessment ? {original_methodology_version:a.previous_assessment.methodology_version,original_habitat_percentile:a.previous_assessment.csv_row.habitat_percentile ?? "",original_vera_conclusion:a.previous_assessment.csv_row.vera_conclusion ?? ""} : {})}));
     files.push(['assessment-schedule.csv',rowsCSV(schedule)]);
     for(const db of data.databases) for(const store of db.stores) {
       const safe=(db.name+'-'+store.name).replace(/[^a-z0-9_-]/gi,'_');

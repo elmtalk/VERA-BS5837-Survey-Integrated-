@@ -1,4 +1,5 @@
-VERA Projects prototype
-Build: 2026-11-01-projects-1
-Base: VERA V1 Beta assessment UI/engine
-Storage schema: VERA Projects v1
+VERA Projects isolated test build
+Build: 2026-12-28-global-trem-test-1
+Methodology: global-trem-test-2026-12-28
+Storage schema: unchanged
+Not approved for deployment

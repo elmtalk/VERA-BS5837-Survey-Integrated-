@@ -1,0 +1,13 @@
+# Global TreM methodology — isolated test branch
+
+**Not approved for production.** Test from a separate origin/profile and copies of project backups. No live deployment or merge is intended.
+
+The biodiversity pathway uses the existing qualifying TreM types and occurrences and the global Integrate+ v1.26 sample (42,078 trees; DOI [10.15468/ocof3v](https://doi.org/10.15468/ocof3v)). A match has at least the subject's richness AND effective abundance. Reference richness counts distinct codes; effective abundance is max(richness, sum of recorded numerical abundances). Blank abundance contributes zero to the sum but retains code presence. Trees with no recorded TreMs remain in the denominator. Positive matches report 100 × (1 − matches/N). Classification uses the unrounded value at P95; zero matches are reported as unobserved, not a literal P100. No change to qualifying-feature thresholds, maturity, VAI, ATF ancient or heritage/cultural gates.
+
+Same-species richness/abundance across all sizes is shown where at least 30 exact-species records exist, without genus fallback. Mapped catalogue-code presence/co-occurrence counts use distinct codes and presence only (not abundance or exact set equality); partial mapping and no observed matches are labelled. A single mapped code is individual-code prevalence, not multi-code co-occurrence. Neither supplementary context affects the exceptional-value threshold. The reference is woodland-derived and does not directly establish UK landscape prevalence or policy status; assessor judgement remains central.
+
+The generated aggregate reference contains no individual tree identifiers or user survey data. Rebuild using Python 3: `python tools/build-trem-reference.py /path/to/dwca-trems_integrate-v1.26.zip trem-global-reference.js`. The generator verifies the population and number with any TreM.
+
+CSV exports retain the existing schema and add methodology/version, match counts, qualifying types/occurrences and supporting context. On restoring a previous-method record the displayed assessment is a preview: the stored row remains unchanged until edited or explicitly reassessed. Before replacing a previous-method row a snapshot of its original form, report, status and CSV is kept in the project record; the CSV exposes original method, habitat percentile and conclusion. Preserve copies of original exports and backups separately. No automatic bulk reassessment.
+
+Desktop browser and retrospective regression tests are required before merging. Real Android/PWA testing, backup/restore testing on copies of live projects, and practitioner review remain release gates.
