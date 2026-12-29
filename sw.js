@@ -1,6 +1,6 @@
-const CACHE_NAME = 'vproj-test-20261228-global-trem-v1';
+const CACHE_NAME = 'vproj-test-20261229-v1';
 const CORE_ASSETS = [
-  './', './index.html', './advanced-save-export.js', './trem-global-reference.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './', './index.html', './weighted-trem.js', './advanced-save-export.js', './trem-global-reference.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png', './LICENSE.txt'
 ];
 self.addEventListener('install', event => {

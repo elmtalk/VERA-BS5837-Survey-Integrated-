@@ -1,5 +1,5 @@
 VERA Projects isolated test build
-Build: 2026-12-28-global-trem-test-1
-Methodology: global-trem-test-2026-12-28
-Storage schema: unchanged
+Build: 2026-12-29-weighted-trem-v1
+Methodology: weighted-trem-smooth-cap3-2026-12-29
+Reference: Integrate+ v1.26, 42078 trees, P95 score 25.01
 Not approved for deployment

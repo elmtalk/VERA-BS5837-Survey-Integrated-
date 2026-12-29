@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="./weighted-trem.js"></script>
   <meta charset="UTF-8" />
   <title>VERA Projects — Veteran Evidence & Reasoned Assessment</title>
   <meta name="vera-build" content="2026-11-01-projects-v2-current-engine" />
@@ -1641,7 +1642,7 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
 
 <div class="section-divider"></div>
 <h3 class="subsection-title">Tree-related microhabitats / habitat evidence</h3>
-<div class="subsection-note">Counts (0–10). Confirm the catalogue threshold where needed. VERA records the exact TreM identity, scale/threshold and replacement class; Integrate+ interprets joint richness and occurrence rarity across all reference trees. Same-species and code-composition context are supporting information only.</div>
+<div class="subsection-note">Counts (0–10). Confirm the catalogue threshold where needed. VERA records the exact TreM identity, scale/threshold and replacement class; Weighted habitat value uses empirical rarity × replacement with a maximum of three scored occurrences per class; P95 is calibrated globally. Same-species and code-composition context are supporting information only.</div>
 <label for="vtemAssessmentStatus" style="margin-top:0.65rem;">TreM assessment status</label>
 <select id="vtemAssessmentStatus">
   <option value="unassessed" selected>Not yet assessed / incomplete</option>
@@ -2226,7 +2227,7 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
 
 
 <!-- VERA Projects: project controls -->
-<div role="status" style="margin:8px auto;max-width:1180px;padding:8px 12px;background:#fff4d0;color:#633b00;border:1px solid #b88636;border-radius:6px;font-weight:700;">TEST BUILD — global TreM methodology. Not approved for live survey use.</div>
+<div role="status" style="margin:8px auto;max-width:1180px;padding:8px 12px;background:#fff4d0;color:#633b00;border:1px solid #b88636;border-radius:6px;font-weight:700;">TEST BUILD — weighted TreM methodology. Not approved for live survey use.</div>
 <dialog id="veraNewProjectDialog" class="vera-project-dialog" aria-labelledby="veraNewProjectTitle">
   <div class="vera-project-dialog-inner">
     <h2 id="veraNewProjectTitle">New VERA project</h2>
@@ -2343,7 +2344,7 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
   // species-relative DBH percentile onto the same relative size rank and evaluates size + TreM
   // richness jointly. This preserves their observed dependence instead of multiplying tail probabilities.
   const VERA_TREM_CODE_ENGINE = {"IN33":{"description":"Lightning scar","frequencyPct":0.0428,"rarityClass":"extremely rare","treesWithFeature":18,"medianDbhCm":33.6,"p90DbhCm":67.7},"CV26":{"description":"Large open-top trunk cavity, Ø ≥30 cm","frequencyPct":0.076,"rarityClass":"extremely rare","treesWithFeature":32,"medianDbhCm":28.1,"p90DbhCm":65.8},"IN34":{"description":"Fire scar, ≥600 cm²","frequencyPct":0.1022,"rarityClass":"very rare","treesWithFeature":43,"medianDbhCm":43.1,"p90DbhCm":73.3},"CV15":{"description":"Woodpecker flute / cavity string","frequencyPct":0.1046,"rarityClass":"very rare","treesWithFeature":44,"medianDbhCm":47.5,"p90DbhCm":81.0},"IN24":{"description":"Splintered stem, Ø ≥20 cm at broken end","frequencyPct":0.1283,"rarityClass":"very rare","treesWithFeature":54,"medianDbhCm":33.6,"p90DbhCm":61.8},"CV13":{"description":"Large woodpecker cavity, entrance Ø >10 cm","frequencyPct":0.1877,"rarityClass":"very rare","treesWithFeature":79,"medianDbhCm":46.5,"p90DbhCm":103.4},"CV33":{"description":"Hollow branch, Ø ≥10 cm","frequencyPct":0.2472,"rarityClass":"very rare","treesWithFeature":104,"medianDbhCm":42.0,"p90DbhCm":69.1},"CV22":{"description":"Large mould cavity with ground contact, Ø ≥30 cm","frequencyPct":0.2852,"rarityClass":"very rare","treesWithFeature":120,"medianDbhCm":40.0,"p90DbhCm":92.6},"CV42":{"description":"Large dendrotelm at trunk base, Ø ≥15 cm","frequencyPct":0.3351,"rarityClass":"very rare","treesWithFeature":141,"medianDbhCm":42.0,"p90DbhCm":86.0},"CV43":{"description":"Dendrotelm in crown, Ø ≥5 cm","frequencyPct":0.3517,"rarityClass":"very rare","treesWithFeature":148,"medianDbhCm":43.2,"p90DbhCm":65.0},"CV14":{"description":"Woodpecker feeding hole, Ø ≥10 cm","frequencyPct":0.3755,"rarityClass":"very rare","treesWithFeature":158,"medianDbhCm":35.0,"p90DbhCm":77.9},"CV11":{"description":"Woodpecker cavity, entrance about Ø 4 cm","frequencyPct":0.3826,"rarityClass":"very rare","treesWithFeature":161,"medianDbhCm":43.0,"p90DbhCm":72.0},"IN32":{"description":"Large crack/scar length ≥100 cm, width >1 cm, depth >10 cm","frequencyPct":0.4634,"rarityClass":"very rare","treesWithFeature":195,"medianDbhCm":43.5,"p90DbhCm":90.5},"CV44":{"description":"Large dendrotelm in crown, Ø ≥15 cm","frequencyPct":0.4729,"rarityClass":"very rare","treesWithFeature":199,"medianDbhCm":35.0,"p90DbhCm":65.3},"NE21":{"description":"Invertebrate nest","frequencyPct":0.0238,"rarityClass":"extremely rare","treesWithFeature":10,"medianDbhCm":28.9,"p90DbhCm":78.2},"NE11":{"description":"Large vertebrate nest Ø >80 cm","frequencyPct":0.0547,"rarityClass":"extremely rare","treesWithFeature":23,"medianDbhCm":30.6,"p90DbhCm":71.0},"EP14":{"description":"Large ascomycetes Ø >5 cm","frequencyPct":0.0689,"rarityClass":"extremely rare","treesWithFeature":29,"medianDbhCm":20.7,"p90DbhCm":88.2},"EP21":{"description":"Myxomycetes Ø >5 cm","frequencyPct":0.0927,"rarityClass":"extremely rare","treesWithFeature":39,"medianDbhCm":17.6,"p90DbhCm":39.9},"CV25":{"description":"Semi-open trunk cavity, Ø ≥30 cm","frequencyPct":0.1521,"rarityClass":"very rare","treesWithFeature":64,"medianDbhCm":32.0,"p90DbhCm":73.6},"CV24":{"description":"Large mould cavity without ground contact, Ø ≥30 cm","frequencyPct":0.3398,"rarityClass":"very rare","treesWithFeature":143,"medianDbhCm":26.6,"p90DbhCm":97.4},"IN21":{"description":"Broken trunk, Ø ≥20 cm at broken end","frequencyPct":0.4088,"rarityClass":"very rare","treesWithFeature":172,"medianDbhCm":20.2,"p90DbhCm":46.1},"CV23":{"description":"Mould cavity without ground contact, Ø ≥10 cm","frequencyPct":0.4563,"rarityClass":"very rare","treesWithFeature":192,"medianDbhCm":24.2,"p90DbhCm":64.9},"CV52":{"description":"Large bore hole, Ø ≥2 cm","frequencyPct":0.4634,"rarityClass":"very rare","treesWithFeature":195,"medianDbhCm":19.4,"p90DbhCm":52.4},"EP13":{"description":"Pulpy agaric Ø >5 cm","frequencyPct":0.1355,"rarityClass":"very rare","treesWithFeature":57,"medianDbhCm":53.8,"p90DbhCm":85.3},"OT11":{"description":"Sap flow >50 cm","frequencyPct":0.1616,"rarityClass":"very rare","treesWithFeature":68,"medianDbhCm":34.5,"p90DbhCm":60.0},"GR21":{"description":"Witches broom Ø >50 cm","frequencyPct":0.2567,"rarityClass":"very rare","treesWithFeature":108,"medianDbhCm":39.0,"p90DbhCm":81.0},"NE12":{"description":"Small vertebrate nest Ø >10 cm","frequencyPct":0.2852,"rarityClass":"very rare","treesWithFeature":120,"medianDbhCm":41.4,"p90DbhCm":76.1},"GR13":{"description":"Trunk cleavage, length ≥30 cm","frequencyPct":0.2876,"rarityClass":"very rare","treesWithFeature":121,"medianDbhCm":39.0,"p90DbhCm":85.2},"EP34":{"description":"Epiphytic ferns >5 fronds","frequencyPct":0.4848,"rarityClass":"very rare","treesWithFeature":204,"medianDbhCm":37.5,"p90DbhCm":89.8},"OT21":{"description":"Crown microsoil","frequencyPct":0.4848,"rarityClass":"very rare","treesWithFeature":204,"medianDbhCm":46.9,"p90DbhCm":77.5},"IN14":{"description":"Bark loss >600 cm², decay stage =3","frequencyPct":0.5014,"rarityClass":"rare","treesWithFeature":211,"medianDbhCm":44.0,"p90DbhCm":66.3},"CV12":{"description":"Woodpecker cavity, entrance about Ø 5–6 cm","frequencyPct":0.606,"rarityClass":"rare","treesWithFeature":255,"medianDbhCm":49.2,"p90DbhCm":87.6},"CV41":{"description":"Dendrotelm at trunk base, Ø ≥3 cm","frequencyPct":0.7748,"rarityClass":"rare","treesWithFeature":326,"medianDbhCm":34.0,"p90DbhCm":73.0},"IN23":{"description":"Broken limb, Ø ≥20 cm at broken end","frequencyPct":0.7961,"rarityClass":"rare","treesWithFeature":335,"medianDbhCm":40.0,"p90DbhCm":83.3},"CV32":{"description":"Large branch hole, Ø ≥10 cm","frequencyPct":0.808,"rarityClass":"rare","treesWithFeature":340,"medianDbhCm":46.8,"p90DbhCm":89.2},"DE12":{"description":"Dead branch Ø >20 cm, ≥50 cm, sun exposed","frequencyPct":0.8912,"rarityClass":"rare","treesWithFeature":375,"medianDbhCm":47.2,"p90DbhCm":71.7},"CV21":{"description":"Mould cavity with ground contact, Ø ≥10 cm","frequencyPct":1.0861,"rarityClass":"rare","treesWithFeature":457,"medianDbhCm":33.5,"p90DbhCm":67.9},"DE14":{"description":"Dead branch Ø >20 cm, ≥50 cm, not sun exposed","frequencyPct":1.231,"rarityClass":"rare","treesWithFeature":518,"medianDbhCm":48.5,"p90DbhCm":74.2},"GR32":{"description":"Decayed canker Ø >20 cm","frequencyPct":0.347,"rarityClass":"very rare","treesWithFeature":146,"medianDbhCm":27.0,"p90DbhCm":66.9},"EP11":{"description":"Annual polypores Ø >5 cm","frequencyPct":0.4254,"rarityClass":"very rare","treesWithFeature":179,"medianDbhCm":29.4,"p90DbhCm":63.4},"IN13":{"description":"Bark loss 25–600 cm², decay stage =3","frequencyPct":0.5799,"rarityClass":"rare","treesWithFeature":244,"medianDbhCm":28.2,"p90DbhCm":62.4},"DE15":{"description":"Dead top Ø ≥10 cm","frequencyPct":0.7462,"rarityClass":"rare","treesWithFeature":314,"medianDbhCm":17.9,"p90DbhCm":47.1},"IN22":{"description":"Broken tree crown/fork, exposed wood ≥300 cm²","frequencyPct":0.7843,"rarityClass":"rare","treesWithFeature":330,"medianDbhCm":29.4,"p90DbhCm":71.2},"IN31":{"description":"Crack/scar length ≥30 cm, width >1 cm, depth >10 cm","frequencyPct":0.8817,"rarityClass":"rare","treesWithFeature":371,"medianDbhCm":29.3,"p90DbhCm":72.2},"CV51":{"description":"Gallery with single small bore holes","frequencyPct":0.9791,"rarityClass":"rare","treesWithFeature":412,"medianDbhCm":21.3,"p90DbhCm":63.1},"IN12":{"description":"Bark loss >600 cm², decay stage <3","frequencyPct":1.3309,"rarityClass":"rare","treesWithFeature":560,"medianDbhCm":28.6,"p90DbhCm":71.2},"EP12":{"description":"Perennial polypores Ø >10 cm","frequencyPct":0.644,"rarityClass":"rare","treesWithFeature":271,"medianDbhCm":46.1,"p90DbhCm":91.9},"EP35":{"description":"Mistletoe","frequencyPct":0.8128,"rarityClass":"rare","treesWithFeature":342,"medianDbhCm":36.7,"p90DbhCm":48.0},"GR31":{"description":"Cancerous growth Ø >20 cm","frequencyPct":0.9482,"rarityClass":"rare","treesWithFeature":399,"medianDbhCm":33.6,"p90DbhCm":70.0},"BA21":{"description":"Coarse bark","frequencyPct":1.8775,"rarityClass":"rare","treesWithFeature":790,"medianDbhCm":37.0,"p90DbhCm":62.0},"DE11":{"description":"Dead branch Ø 10–20 cm, ≥50 cm, sun exposed","frequencyPct":3.9474,"rarityClass":"uncommon","treesWithFeature":1661,"medianDbhCm":41.4,"p90DbhCm":64.3},"DE13":{"description":"Dead branch Ø 10–20 cm, ≥50 cm, not sun exposed","frequencyPct":6.1742,"rarityClass":"uncommon","treesWithFeature":2598,"medianDbhCm":41.2,"p90DbhCm":65.0},"BA12":{"description":"Bark pocket, width >1 cm, depth >10 cm, height >10 cm","frequencyPct":0.5918,"rarityClass":"rare","treesWithFeature":249,"medianDbhCm":15.8,"p90DbhCm":52.2},"OT22":{"description":"Bark microsoil","frequencyPct":0.9863,"rarityClass":"rare","treesWithFeature":415,"medianDbhCm":21.8,"p90DbhCm":50.7},"OT12":{"description":"Resin flow and pockets >50 cm","frequencyPct":1.0148,"rarityClass":"rare","treesWithFeature":427,"medianDbhCm":30.0,"p90DbhCm":62.5},"BA11":{"description":"Bark shelter, width >1 cm, depth >10 cm, height >10 cm","frequencyPct":1.1621,"rarityClass":"rare","treesWithFeature":489,"medianDbhCm":30.2,"p90DbhCm":70.0},"CV31":{"description":"Branch hole, Ø ≥5 cm","frequencyPct":3.5292,"rarityClass":"uncommon","treesWithFeature":1485,"medianDbhCm":32.0,"p90DbhCm":64.7},"IN11":{"description":"Bark loss 25–600 cm², decay stage <3","frequencyPct":5.1761,"rarityClass":"uncommon","treesWithFeature":2178,"medianDbhCm":26.2,"p90DbhCm":56.3},"GR12":{"description":"Root buttress cavity Ø ≥10 cm","frequencyPct":3.0871,"rarityClass":"uncommon","treesWithFeature":1299,"medianDbhCm":45.3,"p90DbhCm":74.0},"GR11":{"description":"Root buttress cavity Ø ≥5 cm","frequencyPct":5.6989,"rarityClass":"uncommon","treesWithFeature":2398,"medianDbhCm":39.0,"p90DbhCm":66.0},"EP33":{"description":"Lianas coverage >25%","frequencyPct":2.0296,"rarityClass":"uncommon","treesWithFeature":854,"medianDbhCm":30.0,"p90DbhCm":64.3},"GR22":{"description":"Water sprout","frequencyPct":2.2126,"rarityClass":"uncommon","treesWithFeature":931,"medianDbhCm":21.0,"p90DbhCm":42.4},"EP32":{"description":"Epiphytic foliose/fruticose lichens coverage >25%","frequencyPct":2.8186,"rarityClass":"uncommon","treesWithFeature":1186,"medianDbhCm":27.0,"p90DbhCm":61.0},"EP31":{"description":"Epiphytic bryophytes coverage >25%","frequencyPct":4.3419,"rarityClass":"uncommon","treesWithFeature":1827,"medianDbhCm":32.0,"p90DbhCm":66.9}};
-  const VERA_TREM_METHOD_VERSION = "global-trem-test-2026-12-28";
+  const VERA_TREM_METHOD_VERSION = "weighted-trem-smooth-cap3-2026-12-29";
   const VERA_DEV8_SCHEMA = "vera-v1-tree-biography-1";
   const VERA_DEV7_SCHEMA = VERA_DEV8_SCHEMA; // compatibility alias for existing export plumbing
 
@@ -2438,36 +2439,24 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
     const typeCount=(vtem.headlineSelected||[]).length;
     const totalCount=Number(vtem.contributingTotal||0);
     const assessed=(typeCount>0 || totalCount>0 || explicitlyComplete);
-    const composition=(vtem.headlineSelected||[]).map(t=>{
-      const code=t.empiricalCode || veraResolveTremEmpiricalCode(t.no,t.scale);
-      const rec=code ? VERA_TREM_CODE_ENGINE[code] : null;
-      return {
-        no:t.no,name:t.name,count:t.count,code:code||null,
-        globalFrequencyPct:rec && Number.isFinite(Number(rec.frequencyPct)) ? Number(rec.frequencyPct) : null,
-        globalRarityClass:rec ? rec.rarityClass : null,
-        replacement:t.replText||null,
-        scale:t.scaleLabel||null
-      };
+    const weighted=VERA_WEIGHTED_TREM.scoreFeatures(vtem.headlineSelected||[]);
+    const composition=weighted.inputs.map(t=>{
+      const c=t.group?VERA_WEIGHTED_TREM.DATA.classes[t.group]:null;
+      // Legacy single-code composition context remains diagnostic only.
+      const legacy=vtem.headlineSelected.find(x=>Number(x.no)===t.no);
+      const code=legacy?.empiricalCode || veraResolveTremEmpiricalCode(t.no,t.scale);
+      return {no:t.no,name:t.name,count:t.count,code:code||null,weightedClass:t.group,
+        globalFrequencyPct:c?.frequencyPct??null,globalRarityClass:c?("Continuous rarity "+(c.rarity/100).toFixed(2)):null,
+        replacement:legacy?.replText||null,scale:legacy?.scaleLabel||null};
     });
-    const mapped=composition.filter(x=>x.code && Number.isFinite(x.globalFrequencyPct));
-    const rarest=mapped.slice().sort((a,b)=>a.globalFrequencyPct-b.globalFrequencyPct)[0] || null;
-    const directRef=VERA_GLOBAL_TREM_DATA.global;
-    Object.assign(vtem,{
-      assessed,explicitlyComplete,percentile:null,
-      empiricalRichnessPercentile:null,rarityReplacementPercentile:null,
-      referenceBasis:"all-species",
-      referenceKey:"all species",
-      referenceN:directRef.n,
-      referenceDbhSpan:"All sizes (unconditioned)",
-      dbhClass:"",
-      composition,mappedCompositionCount:mapped.length,
-      rarestGlobalCode:rarest,
-      rarityReplacementSignal:vtem.band || "TreM assemblage recorded",
-      calibrationStatus:assessed ? "feeds global Integrate+ habitat interpretation" : "not assessed",
-      calibrationNote:!assessed
-        ? "TreM assemblage not yet assessed."
-        : `Integrate+ rarity uses all reference trees, across species and sizes. ${mapped.length}/${composition.length} qualifying types mapped to the code-frequency engine. Species context and composition are supporting evidence only.`
-    });
+    const mapped=composition.filter(x=>x.weightedClass);
+    const rarest=mapped.slice().sort((a,b)=>a.globalFrequencyPct-b.globalFrequencyPct)[0]||null;
+    Object.assign(vtem,{assessed,explicitlyComplete,percentile:null,empiricalRichnessPercentile:null,rarityReplacementPercentile:null,
+      referenceBasis:"all-species",referenceKey:"all species",referenceN:VERA_WEIGHTED_TREM.DATA.n,referenceDbhSpan:"All sizes (unconditioned)",dbhClass:"",
+      composition,mappedCompositionCount:mapped.length,rarestGlobalCode:rarest,weighted,
+      rarityReplacementSignal:vtem.band||"TreM assemblage recorded",
+      calibrationStatus:assessed?"weighted Integrate+ habitat interpretation":"not assessed",
+      calibrationNote:!assessed?"TreM assemblage not yet assessed.":`Rarity × replacement, maximum three occurrences per catalogue class; ${mapped.length}/${composition.length} qualifying types mapped. ${weighted.partial?"Unmapped qualifying types require review; any score is a lower bound.":"All qualifying types mapped."}`});
     return vtem;
   }
   function veraReplacementEvidence(estAge,fcin,vtem,vai) {
@@ -2490,27 +2479,27 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
   }
 
   function veraHabitatEvidence(speciesKey,speciesLabel,dbhMm,vtem,estAge,fcin,vai,growthCond) {
-    const typeCount=(vtem && vtem.headlineSelected ? vtem.headlineSelected.length : 0);
-    const totalCount=Number(vtem && vtem.contributingTotal || 0);
-    const assessed=!!(vtem && vtem.assessed);
+    const typeCount=(vtem?.headlineSelected||[]).length;
+    const totalCount=Number(vtem?.contributingTotal||0);
+    const assessed=!!vtem?.assessed;
     const replacement=veraReplacementEvidence(estAge,fcin,vtem,vai);
-    const basis={methodologyVersion:VERA_TREM_METHOD_VERSION,referenceDataset:VERA_GLOBAL_TREM_DATA.version,
-      referenceBasis:"all-species",referenceKey:"all species",referenceN:VERA_GLOBAL_TREM_DATA.global.n,
-      dbhClass:"",referenceDbhSpan:"All sizes (unconditioned)",habitatConditionalPercentile:null,wholeTreePercentile:null};
-    if (!assessed) return {...basis,complete:false,reason:"TreM assessment incomplete",typeCount,totalCount,replacement};
-    if (!typeCount && !totalCount) return {...basis,complete:true,noTrems:true,typeCount:0,totalCount:0,habitatPercentile:null,replacement,rarityLabel:"No qualifying TreMs recorded",note:"TreM assessment complete: no qualifying TreMs recorded."};
-    const rank=veraTreMJointRank(VERA_GLOBAL_TREM_DATA.global,typeCount,totalCount);
-    if (!rank) return {...basis,complete:false,reason:"No valid qualifying richness/occurrence or global reference",typeCount,totalCount,replacement};
-    const {tailCount:tail,n,percentile}=rank;
-    const resolutionFloor=100*(1-1/n);
-    const rarityLabel=tail===0?"Rarer than observed in this reference":percentile>=95?"Very unusual":percentile>=90?"Unusual":percentile>=75?"Less common":"Within the common range";
+    const data=VERA_WEIGHTED_TREM.DATA;
+    const basis={methodologyVersion:VERA_TREM_METHOD_VERSION,referenceDataset:data.dataset,referenceBasis:"all-species",referenceKey:"all species",referenceN:data.n,dbhClass:"",referenceDbhSpan:"All sizes (unconditioned)",habitatConditionalPercentile:null,wholeTreePercentile:null,weightedThreshold:data.threshold};
+    if(!assessed)return {...basis,complete:false,reason:"TreM assessment incomplete",typeCount,totalCount,replacement};
+    const score=VERA_WEIGHTED_TREM.scoreFeatures(vtem.headlineSelected||[]);
+    const weighted={weightedScore:score.score,weightedInputs:score.inputs,weightedParts:score.parts,weightedPartial:score.partial,weightedUnmapped:score.unmapped};
+    if(!typeCount&&!totalCount)return {...basis,...weighted,complete:true,noTrems:true,typeCount:0,totalCount:0,habitatPercentile:null,replacement,rarityLabel:"No qualifying TreMs recorded",note:"TreM assessment complete: no qualifying TreMs recorded."};
+    if(!score.parts.length)return {...basis,...weighted,complete:false,reason:"No qualifying TreMs mapped to weighted reference; review required",typeCount,totalCount,replacement,note:"Qualifying TreMs were recorded but none map to this weighted reference. Professional review required."};
+    const p=score.percentile,tail=score.tailCount,n=score.n,resolutionFloor=100*(1-1/n);
+    const rarityLabel=tail===0?"Rarer than observed in this reference":p>=95?"Very unusual":p>=90?"Unusual":p>=75?"Less common":"Within the common range";
     const contextNote="Integrate+ is woodland-derived; this is rarity within the reference sample, not prevalence in the UK landscape.";
     const speciesContext=veraTreMSpeciesContext(speciesKey,speciesLabel,typeCount,totalCount);
     const compositionEvidence=veraTreMCompositionContext(vtem.composition,typeCount);
-    const rarityText=tail===0
-      ? `0/${n} reference trees matched or exceeded this TreM richness/occurrence state; not observed at this sample resolution.`
-      : `${tail}/${n} reference trees matched or exceeded this TreM richness/occurrence state (P${percentile.toFixed(2)}).`;
-    return {...basis,complete:true,noTrems:false,typeCount,totalCount,tailCount:tail,habitatPercentile:percentile,resolutionFloor,rarityLabel,replacement,contextNote,speciesContext,compositionEvidence,note:`Global Integrate+ reference (all species and sizes; n=${n}). ${rarityText} ${contextNote} ${veraTreMContextNote(speciesContext,compositionEvidence)}`};
+    const supportNote=" "+veraTreMContextNote(speciesContext,compositionEvidence);
+    const detail=tail===0?`No reference tree had an equal or higher score; beyond observed reference (n=${n}).`:`${tail}/${n} reference trees scored at least this value (P${p.toFixed(2)}).`;
+    const partial=score.partial?` REVIEW: ${score.unmapped.length} qualifying feature type(s) unmapped; score and percentile are lower bounds.`:"";
+    return {...basis,...weighted,complete:true,noTrems:false,typeCount,totalCount,tailCount:tail,habitatPercentile:p,resolutionFloor,rarityLabel,replacement,contextNote,speciesContext,compositionEvidence,
+      note:`Weighted TreM score ${score.score.toFixed(2)} points (P95 threshold ${data.threshold.toFixed(2)}): continuous empirical rarity × replacement, maximum three occurrences per class. ${detail} ${contextNote}${partial}${supportNote}`};
   }
 
   function veraSizeDescriptor(openbard) {
@@ -2524,10 +2513,11 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
     return `Within the main reference distribution (DBH P${p.toFixed(1)})`;
   }
   function veraHabitatDescriptor(h) {
-    if (!h || !h.complete) return "Not assessed / insufficient reference";
+    if (!h || !h.complete) return h?.weightedPartial?"Review required — no weighted reference match":"Not assessed / insufficient reference";
     if (h.noTrems) return "No qualifying TreMs recorded";
-    if (h.tailCount===0) return `${h.rarityLabel} (0/${h.referenceN} matches)`;
-    return `${h.rarityLabel} (P${h.habitatPercentile.toFixed(2)})`;
+    const prefix=h.weightedPartial?"Lower bound — ":"";
+    const pct=h.tailCount===0?`beyond observed reference (0/${h.referenceN} at or above)`:`P${h.habitatPercentile.toFixed(2)}`;
+    return `${prefix}${h.rarityLabel} (${pct}; ${h.weightedScore.toFixed(2)} points)`;
   }
   function veraHighestValueText(v) {
     if (!v || !v.selected || !v.selected.length) return "Not evidenced";
@@ -2559,7 +2549,7 @@ main{max-width:1480px!important;padding:1.25rem 1.35rem 3rem!important;}
     let habitatText="";
     if (vtem && vtem.assessed) {
       if (habitat && habitat.noTrems) habitatText="The TreM assessment is complete and no qualifying tree-related microhabitats were recorded.";
-      else if (habitat && habitat.complete) habitatText=`The tree carries ${habitat.typeCount} qualifying TreM type${habitat.typeCount===1?"":"s"} / ${habitat.totalCount} occurrence${habitat.totalCount===1?"":"s"}. Against all Integrate+ reference trees irrespective of species and DBH, that richness/occurrence state is ${veraHabitatDescriptor(habitat).toLowerCase()}.`;
+      else if (habitat && habitat.complete) habitatText=`The tree carries ${habitat.typeCount} qualifying TreM type${habitat.typeCount===1?"":"s"} / ${habitat.totalCount} occurrence${habitat.totalCount===1?"":"s"}. Against all Integrate+ reference trees irrespective of species and DBH, that weighted habitat value is ${veraHabitatDescriptor(habitat).toLowerCase()}.`;
       else habitatText=`The TreM assemblage is recorded, but a valid global Integrate+ rarity reference is not available.`;
     } else habitatText="The TreM assemblage has not yet been completed.";
     if (habitat && habitat.replacement) {
@@ -4414,7 +4404,7 @@ function summariseRavenFeatures() {
       if (ctxText) parts.push(`<li>Context: ${ctxText}</li>`); if (notesText) parts.push(`<li>Inspector notes: ${notesText}</li>`); if (vai&&vai.description) parts.push(`<li>Veteranisation description: ${vai.description}</li>`); parts.push('</ul>');
     }
     if (currentPhotoData.length) { parts.push('<h2>Photos</h2>'); currentPhotoData.forEach((p,idx)=>parts.push(`<div><div><strong>Photo ${idx+1} – ${p.name}</strong></div><img class="photo" src="${p.dataUrl}" alt="${p.name}" /></div>`)); }
-    parts.push('<p style="font-size:10px;opacity:.75"><strong>VERA principle:</strong> each published dataset retains a distinct evidential role within the tree biography.</p><p style="font-size:9px;opacity:.65;text-align:center;">TEST BUILD — global TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</p>');
+    parts.push('<p style="font-size:10px;opacity:.75"><strong>VERA principle:</strong> each published dataset retains a distinct evidential role within the tree biography.</p><p style="font-size:9px;opacity:.65;text-align:center;">TEST BUILD — weighted TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</p>');
     pdfReport.innerHTML=parts.join('');
   }
 
@@ -4531,7 +4521,7 @@ function summariseRavenFeatures() {
     if (photos.length) { html+='<div class="divider"></div><div class="result-label">Assessment photographs</div><div class="png-photo-grid '+(photos.length===1?'one':photos.length===2?'two':'many')+'">'; photos.forEach((p,i)=>html+=`<img src="${p.dataUrl}" alt="Assessment photograph" class="${i===0&&photos.length>2?'png-photo-first':''}" />`); html+='</div>'; }
     if (vai.confirmed&&vai.confirmed.length) { html+='<div class="divider"></div><div class="result-label">Veteran structure recorded</div><ul style="font-size:.78rem">'; vai.confirmed.forEach(v=>html+=`<li>${v.name}: <strong>${v.stage}</strong></li>`); html+='</ul>'; }
     if (vtem.headlineSelected&&vtem.headlineSelected.length) { html+='<div class="divider"></div><div class="result-label">TreMs recorded</div><ul style="font-size:.78rem">'; vtem.headlineSelected.slice(0,10).forEach(t=>html+=`<li>${t.name}: <strong>${t.count}</strong>${t.replText?' · '+t.replText+' replacement':''}</li>`); html+='</ul>'; }
-    html+='<div class="footer-note" style="margin-top:.7rem">VERA integrates age, size/form, veteran structure, biodiversity, heritage and cultural evidence into a reasoned assessment of the individual tree.<br><span style="display:block;text-align:center;margin-top:.35rem;opacity:.72">TEST BUILD — global TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</span></div>';
+    html+='<div class="footer-note" style="margin-top:.7rem">VERA integrates age, size/form, veteran structure, biodiversity, heritage and cultural evidence into a reasoned assessment of the individual tree.<br><span style="display:block;text-align:center;margin-top:.35rem;opacity:.72">TEST BUILD — weighted TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</span></div>';
     html+='</div></div>';
     pngSnapshot.innerHTML=html;
   }
@@ -4908,7 +4898,7 @@ function veraAncientGate(atfBand, fcin, girthVal) {
       supported=true;
       conclusion=`Veteran status supported — mature life stage and established veteran restructuring are present, with exceptional ${valuePathways.join(" / ")} value evidenced. NPPF policy status: this veteran tree constitutes irreplaceable habitat.`;
     } else {
-      conclusion="Veteran characteristics are established, but exceptional biodiversity, heritage or cultural value is not yet demonstrated.";
+      conclusion=matrix?.weightedPartial?"Veteran characteristics are established, but the weighted habitat result is incomplete: unmapped qualifying TreMs require professional review; exceptional value is not yet demonstrated.":"Veteran characteristics are established, but exceptional biodiversity, heritage or cultural value is not yet demonstrated.";
     }
     return {
       supported,ancient,agePass,ageBasis:age.basis,conditionPass,sizePercentile,
@@ -5271,6 +5261,12 @@ girthInput.value = "";
       vtem_reference_dbh_span: a.vtem ? a.vtem.referenceDbhSpan : "",
       vtem_rarity_replacement_signal: a.vtem ? a.vtem.rarityReplacementSignal : "",
       vtem_features: selectedTrems,
+      weighted_trem_methodology: VERA_TREM_METHOD_VERSION,
+      weighted_trem_inputs_json: JSON.stringify(a.matrix?.weightedInputs??[]),
+      weighted_trem_score: a.matrix?.weightedScore??"",
+      weighted_trem_threshold: a.matrix?.weightedThreshold??"",
+      weighted_trem_partial: a.matrix?.weightedPartial?"YES":"NO",
+      weighted_trem_unmapped_json: JSON.stringify(a.matrix?.weightedUnmapped??[]),
       heritage_value: a.heritage ? a.heritage.band : "",
       heritage_features: heritageFindings,
       heritage_note: a.heritage ? a.heritage.notes : "",
@@ -5284,7 +5280,7 @@ girthInput.value = "";
       assessor_notes: a.notesText || "",
       target_use: a.targetZoneVal || "",
       methodology_version: VERA_TREM_METHOD_VERSION,
-      reference_dataset_version: VERA_GLOBAL_TREM_DATA.version,
+      reference_dataset_version: VERA_WEIGHTED_TREM.DATA.dataset,
       habitat_tail_count: a.matrix?.tailCount ?? "",
       habitat_qualifying_types: a.matrix?.typeCount ?? "",
       habitat_qualifying_occurrences: a.matrix?.totalCount ?? "",
@@ -5806,7 +5802,7 @@ girthInput.value = "";
           openbard: a.openbard ? { band: a.openbard.band || null, basis: a.openbard.basis || null, lookup_key: a.openbard.lookupKey || null, n: a.openbard.n || null, confidence: a.openbard.confidence || null, p95_dbh_mm: a.openbard.p95 || null, exceptional_height: a.openbard.heightEvidence ? { basis: a.openbard.heightEvidence.basis, lookup_key: a.openbard.heightEvidence.lookupKey, p95_m: a.openbard.heightEvidence.p95 } : null } : null,
           vai: a.vai ? { band: a.vai.band || null, features: cleanSelected(a.vai.selected, x => ({ name:x.name, stage:x.stage })) } : null,
           vtem: a.vtem ? { band: a.vtem.band || null, total_count: a.vtem.total || 0, contributing_count: a.vtem.contributingTotal || 0, features: cleanSelected(a.vtem.selected, x => ({ name:x.name || x.label, count:x.count || 0, scale:x.scaleLabel || null, empirical_code:x.empiricalCode || null, replacement:x.replText || null })) } : null,
-          habitat_evidence: a.matrix ? { methodology_version:VERA_TREM_METHOD_VERSION,reference_dataset:VERA_GLOBAL_TREM_DATA.version,tail_count:a.matrix.tailCount??null,species_context:a.matrix.speciesContext??null,composition_context:a.matrix.compositionEvidence??null, complete:!!a.matrix.complete, habitat_percentile:Number.isFinite(a.matrix.habitatPercentile)?a.matrix.habitatPercentile:null, rarity_label:a.matrix.rarityLabel || null, reference_basis:a.matrix.referenceBasis || null, reference_key:a.matrix.referenceKey || null, reference_n:a.matrix.referenceN || null, reference_dbh_span:a.matrix.referenceDbhSpan || null, replacement:a.matrix.replacement ? a.matrix.replacement.summary : null } : null,
+          habitat_evidence: a.matrix ? { methodology_version:VERA_TREM_METHOD_VERSION,reference_dataset:VERA_WEIGHTED_TREM.DATA.dataset,weighted_score:a.matrix.weightedScore??null,weighted_threshold:a.matrix.weightedThreshold??null,weighted_partial:!!a.matrix.weightedPartial,weighted_inputs:a.matrix.weightedInputs??[],tail_count:a.matrix.tailCount??null,species_context:a.matrix.speciesContext??null,composition_context:a.matrix.compositionEvidence??null, complete:!!a.matrix.complete, habitat_percentile:Number.isFinite(a.matrix.habitatPercentile)?a.matrix.habitatPercentile:null, rarity_label:a.matrix.rarityLabel || null, reference_basis:a.matrix.referenceBasis || null, reference_key:a.matrix.referenceKey || null, reference_n:a.matrix.referenceN || null, reference_dbh_span:a.matrix.referenceDbhSpan || null, replacement:a.matrix.replacement ? a.matrix.replacement.summary : null } : null,
           heritage: a.heritage ? { band:a.heritage.band || null, features:cleanSelected(a.heritage.selected, x => ({ name:x.name, significance:x.strengthLabel || x.strength })) } : null,
           cultural: a.cultural ? { band:a.cultural.band || null, features:cleanSelected(a.cultural.selected, x => ({ name:x.name, significance:x.strengthLabel || x.strength })) } : null,
           evidence_chains: chains.map(c => ({ key:c.key, status:c.status, nodes:c.nodes, complete:!!c.complete })),
@@ -5964,9 +5960,9 @@ girthInput.value = "";
 <details class="method-details" style="margin:40px auto 0;max-width:1180px;">
   <summary>Methods &amp; sources</summary>
   <div style="font-size:13px;opacity:.9;line-height:1.55;margin-top:.6rem;">
-    <b>VERA principle:</b> VERA reconstructs the tree biography from distinct evidence sources. ATF identifies ancient trees; White/FCIN12 interprets maturity, indicative age and developmental time; VAI records established veteran restructuring; OpenBARD reports species-relative physical size/form; Integrate+ interprets global TreM richness/occurrence rarity across the full reference sample; TreM replacement classes describe recreation difficulty; heritage and cultural selections record the human story.<br><br>
+    <b>VERA principle:</b> VERA reconstructs the tree biography from distinct evidence sources. ATF identifies ancient trees; White/FCIN12 interprets maturity, indicative age and developmental time; VAI records established veteran restructuring; OpenBARD reports species-relative physical size/form; Integrate+ calibrates the weighted TreM habitat value across all reference trees; TreM replacement classes describe recreation difficulty; heritage and cultural selections record the human story.<br><br>
     <b>Sources:</b> White, J. (1998), <i>Estimating the Age of Large and Veteran Trees in Britain</i> (FCIN12); OpenBARD / Handbook of UK Urban Tree Allometric Equations and Size Characteristics; Ancient Tree Forum girth guidance; Lonsdale (2013); Bütler et al. (2024) Tree-related Microhabitats field guide; Integrate+ tree-level TreM reference data.<br><br>
-    <b>Integrate+ data scope:</b> Integrate+ v1.26 (DOI 10.15468/ocof3v) contains 42,078 reference trees, including trees without recorded TreMs. The empirical joint upper tail counts trees with at least the recorded qualifying richness AND abundance; an unrounded P95 threshold or no observed match supports exceptional biodiversity value. Species context (all sizes, exact species n ≥ 30) and observed co-occurrence of mapped codes are descriptive only. This woodland-derived dataset is not a representative UK landscape census.
+    <b>Integrate+ data scope:</b> Integrate+ v1.26 (DOI 10.15468/ocof3v), 42,078 trees. Test methodology: continuous empirical rarity × replacement, maximum three scored occurrences per catalogue class. P95 score 25.01. Seven unmatched reference codes excluded on both sides; unmapped survey classes require review. This woodland reference is not a representative UK landscape census. Professional judgement remains central.
   </div>
 </details>
 <div style="margin:20px auto 0;max-width:1180px;font-size:12px;opacity:0.8;">Outputs are indicative diagnostic estimates and should be interpreted by a competent arboricultural professional.</div>
@@ -5981,7 +5977,7 @@ girthInput.value = "";
     ok('VAI retains 10 restructuring features',sels.length===10,String(sels.length));
     sels.forEach(x=>x.value='absent'); sels[0].value='progressing'; ok('Progressing VAI does not pass',!summariseVAI().pass); sels[0].value='established'; ok('Established VAI passes',summariseVAI().pass); sels.forEach(x=>x.value='absent');
     const hs=[...document.querySelectorAll('.heritage-strength')]; hs.forEach(x=>x.value='absent'); if(hs.length>1){hs[0].value='strong';hs[1].value='strong';} const h2=summariseHeritage(); ok('Two High heritage descriptors do not auto-create Exceptional',!String(h2.band).startsWith('Exceptional'),h2.band); if(hs.length){hs[0].value='exceptional';} const he=summariseHeritage(); ok('Explicit Exceptional heritage remains Exceptional',String(he.band).startsWith('Exceptional'),he.band); hs.forEach(x=>x.value='absent');
-    const fakeV={assessed:true,headlineSelected:[{name:'Example TreM',count:2,replText:'Fairly rapid'}],contributingTotal:2,composition:[],mappedCompositionCount:0};
+    const fakeV={assessed:true,headlineSelected:[{no:26,name:'Example dead branch',count:2,replText:'Fairly slow',scale:'de11_13'}],contributingTotal:2,composition:[],mappedCompositionCount:0};
     const hab=veraHabitatEvidence('fraxinus_excelsior','Ash (Fraxinus excelsior)',800,fakeV,{totalAge:107},{ageLow:75,ageHigh:139},{pass:true,passFeatures:[{name:'restructuring'}]},'average_park');
     ok('Integrate+ habitat comparison uses all reference trees',hab.complete && hab.referenceBasis==='all-species' && hab.referenceN===42078, String(hab.referenceN));
     ok('Global rarity independent of DBH and species',hab.habitatPercentile===veraHabitatEvidence('quercus_robur','Oak',1400,fakeV,null,null,null,'average_park').habitatPercentile);
@@ -5996,7 +5992,7 @@ girthInput.value = "";
 })();
 </script>
 
-<div class="vera-release-footer" style="margin:14px auto 24px;max-width:1180px;font-size:11px;opacity:.68;text-align:center;">TEST BUILD — global TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</div>
+<div class="vera-release-footer" style="margin:14px auto 24px;max-width:1180px;font-size:11px;opacity:.68;text-align:center;">TEST BUILD — weighted TreM methodology · VERA by Bud&amp;Leaf · © 2026 James Roberts · All rights reserved.</div>
 <script src="./advanced-save-export.js" defer></script>
 </body>
 </html>
